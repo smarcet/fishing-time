@@ -21,16 +21,6 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
   const e2eHarness = new E2ETestHarness(game, { window });
   e2eHarness.attach();
 
-  /*
-  window.requestAnimFrame = (function(callback) {
-    return window.requestAnimationFrame || window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame || window.oRequestAnimationFrame || window.msRequestAnimationFrame ||
-      function(callback) {
-        window.setTimeout(callback, 1000 / 10);
-      };
-  })();
-
-   */
-
   function disableAntiAliasing(context) {
     // note: you must factor this into any other context.translate calls in the future
     context.translate(0.5, 0.5);
@@ -39,21 +29,7 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     context.imageSmoothingEnabled = false;
   }
 
-  window.requestAnimFrame = (function(callback) {
-    return window.requestAnimationFrame || window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame || window.oRequestAnimationFrame || window.msRequestAnimationFrame ||
-      function(callback) {
-        window.setTimeout(callback, 5000);
-      };
-  })();
-
-  let lastTime = 0
-  function animationLoop(timestamp){
-    const deltaTime = timestamp - lastTime;
-    lastTime = timestamp;
-    game.update(deltaTime);
-    game.draw();
-    requestAnimationFrame(animationLoop);
-  }
+  const loop = new GameLoop(game, { window });
 
   disableAntiAliasing(ctx)
   const restoreCanvasSettings = () => disableAntiAliasing(ctx);
@@ -62,10 +38,11 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
   window.addEventListener('beforeunload', () => {
     window.removeEventListener('resize', restoreCanvasSettings);
     window.removeEventListener('orientationchange', restoreCanvasSettings);
+    loop.stop();
     e2eHarness.destroy();
     mobileSystem.destroy();
     game.destroy();
   });
-  animationLoop(0);
+  loop.start();
 
 }); } // end if (typeof window !== 'undefined')
