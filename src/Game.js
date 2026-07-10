@@ -37,24 +37,12 @@ class Game extends GameObject{
       new Layer(document.getElementById('ground3'),w, h, 0.0),
     ];
     this._enemyFactory = new EnemyFactory(this._profile);
-    this._fishSpawner = new FishSpawner(this, ctx, this._enemyFactory, {
-      profile: this._profile,
-      preseedPerLane: this._profile.preseedPerLane,
-    });
-    this._player = new Player(this, ctx, new Size(PLAYER_SPRITE_H, PLAYER_SPRITE_W), new Point(PLAYER_INIT_X, PLAYER_INIT_Y))
-    this._enemies = [];
-    this._bubbles = [];
 
     this._debug = false;
     this._keys = [];
 
     this._inputHandler = options.inputSystem || new InputHandler(this);
     this._inputSystem = this._inputHandler;
-    this._scoreSystem = new ScoreSystem();
-    this._reelPowerBar = new ReelPowerBar();
-    this._timerSystem    = new TimerSystem(ctx, size);
-    this._gameResult     = null;
-    this._resultElapsed  = 0;
     this._handleTimeUp = () => {
       if (this._gameResult !== null) return;
       this._gameResult = this._scoreSystem.getScore() >= GAME_NEEDED_SCORE ? 'win' : 'lose';
@@ -63,7 +51,50 @@ class Game extends GameObject{
       document.addEventListener(EVENT_TIMER_TIMEUP, this._handleTimeUp);
     }
     this._audioSystem = new AudioSystem();
+
+    this._initRoundState();
     this._applyProfileScales();
+  }
+
+  _initRoundState() {
+    this._fishSpawner = new FishSpawner(this, this._ctx, this._enemyFactory, {
+      profile: this._profile,
+      preseedPerLane: this._profile.preseedPerLane,
+    });
+    this._player = new Player(this, this._ctx, new Size(PLAYER_SPRITE_H, PLAYER_SPRITE_W), new Point(PLAYER_INIT_X, PLAYER_INIT_Y));
+    this._enemies = [];
+    this._bubbles = [];
+    this._scoreSystem = new ScoreSystem();
+    this._reelPowerBar = new ReelPowerBar();
+    this._timerSystem = new TimerSystem(this._ctx, this._size);
+    this._gameResult = null;
+    this._resultElapsed = 0;
+  }
+
+  _destroyRoundSubsystems() {
+    if (this._player && this._player.getHook && this._player.getHook().destroy) {
+      this._player.getHook().destroy();
+    }
+    if (this._scoreSystem && this._scoreSystem.destroy) this._scoreSystem.destroy();
+    if (this._timerSystem && this._timerSystem.destroy) this._timerSystem.destroy();
+    if (this._reelPowerBar && this._reelPowerBar.destroy) this._reelPowerBar.destroy();
+  }
+
+  reset() {
+    this._destroyRoundSubsystems();
+    this._paused = false;
+    this._initRoundState();
+    this._applyProfileScales();
+  }
+
+  forceGameOverForE2E(result = 'lose') {
+    if (this._gameResult !== null || this._paused) return;
+    this._gameResult = typeof result === 'string' && result.toLowerCase() === 'win' ? 'win' : 'lose';
+    this._resultElapsed = 0;
+    if (this._timerSystem && this._timerSystem.forceExpire) this._timerSystem.forceExpire();
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(new CustomEvent(EVENT_TIMER_TIMEUP));
+    }
   }
 
   isDebug(){
@@ -178,15 +209,10 @@ class Game extends GameObject{
     if (typeof document !== 'undefined') {
       document.removeEventListener(EVENT_TIMER_TIMEUP, this._handleTimeUp);
     }
-    if (this._player && this._player.getHook && this._player.getHook().destroy) {
-      this._player.getHook().destroy();
-    }
+    this._destroyRoundSubsystems();
     if (this._inputSystem && this._inputSystem.destroy) {
       this._inputSystem.destroy();
     }
-    if (this._scoreSystem && this._scoreSystem.destroy) this._scoreSystem.destroy();
-    if (this._timerSystem && this._timerSystem.destroy) this._timerSystem.destroy();
-    if (this._reelPowerBar && this._reelPowerBar.destroy) this._reelPowerBar.destroy();
     if (this._audioSystem && this._audioSystem.destroy) this._audioSystem.destroy();
   }
 

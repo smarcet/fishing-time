@@ -249,3 +249,21 @@ describe('TimerSystem time bonus event handling', () => {
     expect(ts._timeMs).toBe(60000);
   });
 });
+
+describe('TimerSystem.forceExpire()', () => {
+  test('zeroes _timeMs and sets _fired so update() no longer dispatches timerTimeUp', () => {
+    const ctx = makeCtxMock();
+    const ts = new TimerSystem(ctx, makeSize(800, 600), 120);
+    const dispatchSpy = jest.spyOn(global.document, 'dispatchEvent');
+
+    ts.forceExpire();
+
+    expect(ts._timeMs).toBe(0);
+    expect(ts._fired).toBe(true);
+
+    ts.update(16);
+
+    expect(ts._timeMs).toBe(0);
+    expect(dispatchSpy).not.toHaveBeenCalled();
+  });
+});

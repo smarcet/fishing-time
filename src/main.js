@@ -31,6 +31,22 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
 
   const loop = new GameLoop(game, { window });
 
+  const restartButton = document.getElementById('restart-button');
+  const showRestartButton = () => { restartButton.hidden = false; };
+  const handleRestart = () => {
+    if (restartButton.hidden || game.isPaused()) return;
+    restartButton.hidden = true;
+    game.reset();
+  };
+  const handleRestartKey = (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== 'r' && event.key !== 'R') return;
+    handleRestart();
+  };
+  document.addEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
+  restartButton.addEventListener('click', handleRestart);
+  window.addEventListener('keydown', handleRestartKey);
+
   disableAntiAliasing(ctx)
   const restoreCanvasSettings = () => disableAntiAliasing(ctx);
   window.addEventListener('resize', restoreCanvasSettings);
@@ -38,6 +54,9 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
   window.addEventListener('beforeunload', () => {
     window.removeEventListener('resize', restoreCanvasSettings);
     window.removeEventListener('orientationchange', restoreCanvasSettings);
+    document.removeEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
+    restartButton.removeEventListener('click', handleRestart);
+    window.removeEventListener('keydown', handleRestartKey);
     loop.stop();
     e2eHarness.destroy();
     mobileSystem.destroy();

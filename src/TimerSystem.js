@@ -40,6 +40,11 @@ class TimerSystem extends GameObject {
     }
   }
 
+  forceExpire() {
+    this._timeMs = 0;
+    this._fired = true;
+  }
+
   update(dt) {
     super.update();
     if (this._fired) return;

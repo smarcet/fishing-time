@@ -2,16 +2,26 @@
 
 require('../index.js');
 const { Game } = require('../src/Game');
+const { EnemyFactory } = require('../src/EnemyFactory');
 const { Point, Size } = require('../index.js');
 const {
   BUBBLE_SIZE_MAX, EVENT_ENEMY_EVADED, GAMEPLAY_PROFILE_MOBILE,
   ENEMY_TYPE_OCTOPUS, ENEMY_TYPE_TUNA, ENEMY_TYPE_SHARK,
-  HOOK_STATUS_IDLE,
+  HOOK_STATUS_IDLE, EVENT_TIMER_TIMEUP,
 } = require('../src/constants');
 
 function makeEvent(type, init = {}) {
   this.type = type;
   this.detail = init.detail;
+}
+
+function makeDocumentStub() {
+  return {
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+    getElementById: jest.fn(() => ({})),
+  };
 }
 
 function makeGameForUpdate(enemies) {
@@ -71,7 +81,7 @@ describe('Game traffic exit handling', () => {
   beforeEach(() => {
     savedDocument = global.document;
     savedCustomEvent = global.CustomEvent;
-    global.document = { dispatchEvent: jest.fn(), getElementById: jest.fn(() => ({})) };
+    global.document = makeDocumentStub();
     global.CustomEvent = makeEvent;
   });
 
@@ -254,5 +264,160 @@ describe('Game traffic exit handling', () => {
     game._bubbles = [surfaceBubble];
     game.update(16);
     expect(surfaceBubble.startDying).toHaveBeenCalled();
+  });
+});
+
+describe('Game.reset()', () => {
+  let savedDocument;
+  let savedCustomEvent;
+
+  beforeEach(() => {
+    savedDocument = global.document;
+    savedCustomEvent = global.CustomEvent;
+    global.document = makeDocumentStub();
+    global.CustomEvent = makeEvent;
+  });
+
+  afterEach(() => {
+    global.document = savedDocument;
+    global.CustomEvent = savedCustomEvent;
+  });
+
+  function makeGameForReset() {
+    const game = Object.create(Game.prototype);
+    game._ctx = {};
+    game._size = new Size(600, 800);
+    game._profile = { name: 'desktop' };
+    game._enemyFactory = new EnemyFactory(game._profile);
+    game._enemies = [{}];
+    game._bubbles = [{}];
+    game._gameResult = 'lose';
+    game._resultElapsed = 500;
+    game._paused = true;
+    const hookDestroy = jest.fn();
+    const oldPlayer = { getHook: () => ({ destroy: hookDestroy }) };
+    const oldFishSpawner = {};
+    game._player = oldPlayer;
+    game._fishSpawner = oldFishSpawner;
+    game._scoreSystem = { destroy: jest.fn() };
+    game._timerSystem = { destroy: jest.fn() };
+    game._reelPowerBar = { destroy: jest.fn() };
+    return { game, hookDestroy, oldPlayer, oldFishSpawner };
+  }
+
+  test('destroys listener-bound subsystems and reinitializes round state', () => {
+    const { game, hookDestroy, oldPlayer, oldFishSpawner } = makeGameForReset();
+    const oldScoreSystem = game._scoreSystem;
+    const oldTimerSystem = game._timerSystem;
+    const oldReelPowerBar = game._reelPowerBar;
+
+    game.reset();
+
+    expect(hookDestroy).toHaveBeenCalledTimes(1);
+    expect(oldScoreSystem.destroy).toHaveBeenCalledTimes(1);
+    expect(oldTimerSystem.destroy).toHaveBeenCalledTimes(1);
+    expect(oldReelPowerBar.destroy).toHaveBeenCalledTimes(1);
+    expect(game._gameResult).toBeNull();
+    expect(game._resultElapsed).toBe(0);
+    expect(game._paused).toBe(false);
+    expect(game._enemies).toEqual([]);
+    expect(game._bubbles).toEqual([]);
+    expect(game._scoreSystem).not.toBe(oldScoreSystem);
+    expect(game._timerSystem).not.toBe(oldTimerSystem);
+    expect(game._reelPowerBar).not.toBe(oldReelPowerBar);
+    expect(game._player).not.toBe(oldPlayer);
+    expect(game._fishSpawner).not.toBe(oldFishSpawner);
+  });
+});
+
+describe('Game.forceGameOverForE2E()', () => {
+  let savedDocument;
+  let savedCustomEvent;
+
+  beforeEach(() => {
+    savedDocument = global.document;
+    savedCustomEvent = global.CustomEvent;
+    global.document = makeDocumentStub();
+    global.CustomEvent = makeEvent;
+  });
+
+  afterEach(() => {
+    global.document = savedDocument;
+    global.CustomEvent = savedCustomEvent;
+  });
+
+  function makeGameForForceGameOver() {
+    const game = Object.create(Game.prototype);
+    game._gameResult = null;
+    game._resultElapsed = 500;
+    game._paused = false;
+    game._timerSystem = { forceExpire: jest.fn() };
+    return game;
+  }
+
+  test('defaults to "lose" and resets resultElapsed', () => {
+    const game = makeGameForForceGameOver();
+
+    game.forceGameOverForE2E();
+
+    expect(game._gameResult).toBe('lose');
+    expect(game._resultElapsed).toBe(0);
+  });
+
+  test('accepts "win"', () => {
+    const game = makeGameForForceGameOver();
+
+    game.forceGameOverForE2E('win');
+
+    expect(game._gameResult).toBe('win');
+  });
+
+  test('dispatches EVENT_TIMER_TIMEUP so listeners reacting to round-end (e.g. a restart button) fire', () => {
+    const game = makeGameForForceGameOver();
+
+    game.forceGameOverForE2E('win');
+
+    expect(global.document.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({
+      type: EVENT_TIMER_TIMEUP,
+    }));
+  });
+
+  test('does not overwrite an already-decided result', () => {
+    const game = makeGameForForceGameOver();
+    game._gameResult = 'lose';
+    game._resultElapsed = 250;
+
+    game.forceGameOverForE2E('win');
+
+    expect(game._gameResult).toBe('lose');
+    expect(game._resultElapsed).toBe(250);
+    expect(global.document.dispatchEvent).not.toHaveBeenCalled();
+  });
+
+  test('freezes the timer via forceExpire() so it cannot keep counting down after a forced result', () => {
+    const game = makeGameForForceGameOver();
+
+    game.forceGameOverForE2E('lose');
+
+    expect(game._timerSystem.forceExpire).toHaveBeenCalledTimes(1);
+  });
+
+  test('is a no-op while the game is paused (mirrors the natural path, which cannot fire while paused)', () => {
+    const game = makeGameForForceGameOver();
+    game._paused = true;
+
+    game.forceGameOverForE2E('win');
+
+    expect(game._gameResult).toBeNull();
+    expect(game._timerSystem.forceExpire).not.toHaveBeenCalled();
+    expect(global.document.dispatchEvent).not.toHaveBeenCalled();
+  });
+
+  test('matches "win" case-insensitively', () => {
+    const game = makeGameForForceGameOver();
+
+    game.forceGameOverForE2E('WIN');
+
+    expect(game._gameResult).toBe('win');
   });
 });

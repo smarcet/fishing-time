@@ -72,6 +72,28 @@ html, body {
     display: none;
 }
 
+.restart-button {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, 60px);
+    z-index: 15;
+    padding: 12px 28px;
+    border: 2px solid rgba(255, 255, 255, 0.72);
+    border-radius: 8px;
+    background: rgba(0, 20, 38, 0.72);
+    color: #ffffff;
+    font: bold 24px monospace;
+    line-height: 1;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.restart-button[hidden] {
+    display: none;
+}
+
 #fish1, #fish2, #fish3, #fish1_sprite, #hook, #bubble, #bottle_1_sprite, #boat_idle, #boat_cast, #boat_catch, #octopus,
 #sky, #cloud, #ocean, #ocean1, #ocean2, #ground, #ground2, #ground3, #crab, #lion_fish_sprite, #hammerhead_shark_sprite,
 #swordfish_sprite, #tuna_sprite, #clown_fish_sprite, #jelly_fish_sprite, #shark_sprite, #puffer_fish_sprite, #red_apple_sprite, #wheel_sprite, #octopus_sprite, #crab_sprite, #butterfly_fish_sprite, #shoe_sprite, #fish_bone_sprite, #clock_sprite, #chest_with_jewels_sprite, #lobster_sprite, #angler_fish_sprite, #barracuda_sprite, #squid_sprite {
