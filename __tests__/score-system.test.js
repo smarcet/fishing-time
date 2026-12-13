@@ -129,7 +129,7 @@ describe('ScoreSystem localStorage persistence', () => {
   });
 
   test('constructor reads _highScore from localStorage', () => {
-    mockStorage._data['fishingTime_highScore'] = '500';
+    mockStorage._data['fishingTime_highScore_v2'] = '500';
     const ss = new ScoreSystem();
     expect(ss._highScore).toBe(500);
   });
@@ -141,7 +141,7 @@ describe('ScoreSystem localStorage persistence', () => {
   });
 
   test('_highScore does not decrease when score drops below it', () => {
-    mockStorage._data['fishingTime_highScore'] = '500';
+    mockStorage._data['fishingTime_highScore_v2'] = '500';
     const ss = new ScoreSystem();
     ss._handleCapture({ detail: { enemyType: 'Tuna', x: 100, y: 200 } }); // score = 250 < 500
     expect(ss._highScore).toBe(500);
@@ -150,7 +150,7 @@ describe('ScoreSystem localStorage persistence', () => {
   test('_highScore is persisted to localStorage when updated', () => {
     const ss = new ScoreSystem();
     ss._handleCapture({ detail: { enemyType: 'Tuna', x: 100, y: 200 } }); // score = 250, new best
-    expect(mockStorage.setItem).toHaveBeenCalledWith('fishingTime_highScore', '250');
+    expect(mockStorage.setItem).toHaveBeenCalledWith('fishingTime_highScore_v2', '250');
   });
 });
 
@@ -202,7 +202,7 @@ describe('ScoreSystem draw()', () => {
       set lineWidth(_) {},
     };
     ss.draw(mockCtx, 800);
-    expect(mockCtx.fillText).toHaveBeenCalledWith('Score: 1000', 780, 40);
+    expect(mockCtx.fillText).toHaveBeenCalledWith('Score: 300', 780, 40);
   });
 
   test('draw() wraps in save()/restore()', () => {
@@ -367,5 +367,26 @@ describe('ScoreSystem Clock time-bonus double-popup', () => {
     global.document.dispatchEvent(new CustomEvent('timeBonus', { detail: { seconds: 10, x: 0, y: 0 } }));
     expect(ss._animations).toHaveLength(0);
     global.document = savedDoc;
+  });
+});
+
+describe('score economy balance (ADR-0043)', () => {
+  const { GAME_NEEDED_SCORE } = require('../src/constants');
+
+  test('no single catch can win a round on its own', () => {
+    FISH_DEFINITIONS.forEach(def => {
+      expect(def.score).toBeLessThan(GAME_NEEDED_SCORE);
+    });
+  });
+
+  test('the lobster is the most valuable catch', () => {
+    const lobster = FISH_DEFINITIONS.find(d => d.className === 'Lobster');
+    const max = Math.max(...FISH_DEFINITIONS.map(d => d.score));
+    expect(lobster.score).toBe(max);
+  });
+
+  test('escaping the most valuable fish costs less than half the goal', () => {
+    const max = Math.max(...FISH_DEFINITIONS.map(d => d.score));
+    expect(Math.floor(max / 2)).toBeLessThan(GAME_NEEDED_SCORE / 2);
   });
 });

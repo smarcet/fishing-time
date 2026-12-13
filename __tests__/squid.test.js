@@ -77,12 +77,12 @@ describe('Squid species definition', () => {
     expect(squidDefinition.id).toBe(ENEMY_TYPE_SQUID);
   });
 
-  test('score is 250', () => {
-    expect(squidDefinition.score).toBe(250);
+  test('score is 50', () => {
+    expect(squidDefinition.score).toBe(50);
   });
 
-  test('FISH_SCORE_MAP["Squid"] === 250', () => {
-    expect(FISH_SCORE_MAP['Squid']).toBe(250);
+  test('FISH_SCORE_MAP["Squid"] === 50', () => {
+    expect(FISH_SCORE_MAP['Squid']).toBe(50);
   });
 
   test('lanes restricted to DEEP only', () => {

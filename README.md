@@ -1,30 +1,38 @@
 # Fishing Time!!!
 
-A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and reel in enough fish to hit **500 points** before the 2-minute timer runs out.
+A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and reel in enough fish to hit **2000 points** before the 2-minute timer runs out.
 
 ## Gameplay
 
 - **Move:** Arrow Left / Arrow Right (keyboard) or tap the on-screen left/right zones (mobile)
 - **Cast / Reel:** Space bar (keyboard) or the reel button (mobile)
-- **Win:** reach 500 points before time expires
-- **Lose:** timer hits zero below 500 points
+- **Win:** reach 2000 points before time expires
+- **Lose:** timer hits zero below 2000 points
 
 ### Scoring
 
 | Species | Points |
 |---------|--------|
-| Butterfly Fish | +10 |
 | Clown Fish | +5 |
-| Puffer Fish | +25 |
+| Butterfly Fish | +10 |
 | Lion Fish | +15 |
-| Tuna | +250 |
+| Puffer Fish | +25 |
+| Squid | +50 |
+| Clock (also adds time) | +50 |
 | Octopus | +100 |
 | Swordfish | +150 |
+| Tuna | +250 |
+| Crab | +300 |
+| Angler Fish | +400 |
 | Shark | +500 |
-| Crab | +1000 |
+| Chest With Jewels | +600 |
 | Hammerhead Shark | +700 |
+| Lobster | +1200 |
 | Jellyfish | -25 |
+| Barracuda | -100 |
 | Bottle / Apple / Wheel / Shoe / Fish Bone | -5 |
+
+Each fish shows its value above it while it swims (see ADR-0043).
 
 Fish that get hooked will struggle — tap Space (or reel button) rapidly to fight them in before they escape.
 
@@ -121,7 +129,7 @@ Depth is part of the risk/reward design. Surface and upper lanes contain common 
 
 Scores also come from `FISH_DEFINITIONS` and are mapped by enemy class. Positive catches increase score and can update the high score. Trash and hazards apply negative score. Escaped positive fish apply a partial penalty, and previously hooked fish that later leave the screen can apply a smaller evade penalty.
 
-The game is won by reaching `500` points before the `120` second timer expires. When time runs out, the final score determines whether the result is `YOU WIN!` or `GAME OVER`.
+The game is won by reaching `2000` points before the `120` second timer expires. When time runs out, the final score determines whether the result is `YOU WIN!` or `GAME OVER`.
 
 ### Architectural Principles
 
@@ -143,7 +151,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 33 test suites (369 tests)
+npm test              # run all 47 test suites (540 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
