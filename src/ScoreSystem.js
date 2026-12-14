@@ -1,23 +1,9 @@
 'use strict';
 
-const SCORE_MAP = {
-  JellyFish:       -25,
-  ClownFish:        5,
-  ButterflyFish:   10,
-  LionFish:        15,
-  Octopus:         100,
-  Crab:            1000,
-  HammerHeadShark: 700,
-  SwordFish:       150,
-  Tuna:           250,
-  Shark:          500,
-  PufferFish:      25,
-  DiscardedBottle: -5,
-  RedApple:        -5,
-  Wheel:           -5,
-};
+const SCORE_MAP = FISH_SCORE_MAP;
 
-const LS_KEY_HIGH_SCORE = 'fishingTime_highScore';
+// v2: score scale rebalanced in ADR-0043 -- old high scores are not comparable
+const LS_KEY_HIGH_SCORE = 'fishingTime_highScore_v2';
 
 const ESCAPE_PENALTY_DIVISOR = 2;
 const EVADE_PENALTY_DIVISOR  = 4;
@@ -30,12 +16,13 @@ const HUD_MARGIN_RIGHT = 20;
 const HUD_SCORE_Y      = 40;
 const HUD_BEST_Y       = 85;
 
-const ANIM_COLOR_POSITIVE = '#00dd55';
-const ANIM_COLOR_NEGATIVE = '#ff2244';
+const ANIM_COLOR_POSITIVE   = '#00dd55';
+const ANIM_COLOR_NEGATIVE   = '#ff2244';
+const ANIM_COLOR_TIME_BONUS = '#ffd700';
 const ANIM_ALPHA_INITIAL  = 1.0;
-const ANIM_ALPHA_DECAY    = 1 / 90;
+const ANIM_ALPHA_DECAY    = 1 / 120;
 const ANIM_VY             = -2;
-const ANIM_FONT_SIZE_START = 14;
+const ANIM_FONT_SIZE_START = 24;
 const ANIM_FONT_GROWTH    = 0.29;
 const ANIM_LINE_WIDTH     = 2;
 const ANIM_SHADOW_BLUR    = 18;
@@ -46,6 +33,7 @@ class ScoreSystem {
     this._score = 0;
     this._highScore = hasStorage ? (parseInt(localStorage.getItem(LS_KEY_HIGH_SCORE)) || 0) : 0;
     this._animations = [];
+    this._scale = 1;
 
     this._handleCapture = (e) => {
       const pts = SCORE_MAP[e.detail.enemyType];
@@ -87,10 +75,23 @@ class ScoreSystem {
       const pts = SCORE_MAP[e.detail.enemyType];
       if (pts !== undefined && pts > 0) { this._score -= Math.floor(pts / EVADE_PENALTY_DIVISOR); this._persist(); }
     };
+    this._handleTimeBonus = (e) => {
+      this._animations.push({
+        text: `+${e.detail.seconds}s`,
+        x: e.detail.x ?? 0,
+        y: e.detail.y ?? 0,
+        alpha: ANIM_ALPHA_INITIAL,
+        vy: ANIM_VY,
+        color: ANIM_COLOR_TIME_BONUS,
+        fontSize: ANIM_FONT_SIZE_START,
+        fontGrowth: ANIM_FONT_GROWTH,
+      });
+    };
     if (typeof document !== 'undefined') {
       document.addEventListener(EVENT_ENEMY_CAPTURED, this._handleCapture);
       document.addEventListener(EVENT_ENEMY_ESCAPED, this._handleEscape);
       document.addEventListener(EVENT_ENEMY_EVADED, this._handleEvade);
+      document.addEventListener(EVENT_TIME_BONUS, this._handleTimeBonus);
     }
   }
 
@@ -110,27 +111,34 @@ class ScoreSystem {
 
   getScore() { return this._score; }
 
+  setScale(scale) {
+    this._scale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  }
+
   draw(ctx, canvasWidth) {
+    const scale = this._scale;
     ctx.save();
-    ctx.font = HUD_FONT;
+    ctx.font = `bold ${Math.round(34 * scale)}px monospace`;
     ctx.textAlign = 'right';
-    ctx.lineWidth = HUD_LINE_WIDTH;
+    ctx.lineWidth = Math.max(1, HUD_LINE_WIDTH * scale);
     ctx.strokeStyle = HUD_STROKE_COLOR;
     ctx.fillStyle = HUD_FILL_COLOR;
-    const x = canvasWidth - HUD_MARGIN_RIGHT;
+    const x = canvasWidth - HUD_MARGIN_RIGHT * scale;
+    const scoreY = HUD_SCORE_Y * scale;
+    const bestY = HUD_BEST_Y * scale;
     const scoreColor = this._score < 0 ? ANIM_COLOR_NEGATIVE : this._score > 0 ? ANIM_COLOR_POSITIVE : HUD_FILL_COLOR;
     ctx.fillStyle = scoreColor;
-    ctx.strokeText(`Score: ${this._score}`, x, HUD_SCORE_Y);
-    ctx.fillText(`Score: ${this._score}`, x, HUD_SCORE_Y);
+    ctx.strokeText(`Score: ${this._score}`, x, scoreY);
+    ctx.fillText(`Score: ${this._score}`, x, scoreY);
     ctx.fillStyle = HUD_FILL_COLOR;
-    ctx.strokeText(`Best: ${this._highScore}`, x, HUD_BEST_Y);
-    ctx.fillText(`Best: ${this._highScore}`, x, HUD_BEST_Y);
+    ctx.strokeText(`Best: ${this._highScore}`, x, bestY);
+    ctx.fillText(`Best: ${this._highScore}`, x, bestY);
     ctx.textAlign = 'left';
-    ctx.lineWidth = ANIM_LINE_WIDTH;
+    ctx.lineWidth = Math.max(1, ANIM_LINE_WIDTH * scale);
     for (const a of this._animations) {
       const color = a.color || ANIM_COLOR_POSITIVE;
       ctx.globalAlpha = a.alpha;
-      ctx.font = `bold ${Math.round(a.fontSize ?? ANIM_FONT_SIZE_START)}px monospace`;
+      ctx.font = `bold ${Math.round((a.fontSize ?? ANIM_FONT_SIZE_START) * scale)}px monospace`;
       ctx.shadowBlur = ANIM_SHADOW_BLUR;
       ctx.shadowColor = color;
       ctx.strokeStyle = color;
@@ -146,6 +154,7 @@ class ScoreSystem {
       document.removeEventListener(EVENT_ENEMY_CAPTURED, this._handleCapture);
       document.removeEventListener(EVENT_ENEMY_ESCAPED, this._handleEscape);
       document.removeEventListener(EVENT_ENEMY_EVADED, this._handleEvade);
+      document.removeEventListener(EVENT_TIME_BONUS, this._handleTimeBonus);
     }
   }
 }

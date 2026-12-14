@@ -1,20 +1,25 @@
 if (typeof window !== 'undefined') { window.addEventListener('load', function(){
   const canvas = document.getElementById("canvas1");
+  const overlay = document.getElementById("rotate-overlay");
+  const touchLeft = document.getElementById("touch-left");
+  const touchRight = document.getElementById("touch-right");
   const ctx = canvas.getContext('2d');
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  const mobileSystem = new MobileSystem({ window, document, canvas, overlay, navControls: [touchLeft, touchRight] });
+  const initialSnapshot = mobileSystem.getSnapshot();
+  canvas.width = initialSnapshot.width;
+  canvas.height = initialSnapshot.height;
+  const inputSystem = initialSnapshot.isMobile
+    ? new TouchInputSystem(canvas, { leftControl: touchLeft, rightControl: touchRight })
+    : new KeyboardInputSystem(window);
+  inputSystem.attach();
 
-  const game = new Game(ctx, new Size(canvas.height, canvas.width));
-
-  /*
-  window.requestAnimFrame = (function(callback) {
-    return window.requestAnimationFrame || window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame || window.oRequestAnimationFrame || window.msRequestAnimationFrame ||
-      function(callback) {
-        window.setTimeout(callback, 1000 / 10);
-      };
-  })();
-
-   */
+  const game = new Game(ctx, new Size(canvas.height, canvas.width), {
+    inputSystem,
+    profile: initialSnapshot.profile,
+  });
+  mobileSystem.attach(game, inputSystem);
+  const e2eHarness = new E2ETestHarness(game, { window });
+  e2eHarness.attach();
 
   function disableAntiAliasing(context) {
     // note: you must factor this into any other context.translate calls in the future
@@ -24,23 +29,39 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     context.imageSmoothingEnabled = false;
   }
 
-  window.requestAnimFrame = (function(callback) {
-    return window.requestAnimationFrame || window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame || window.oRequestAnimationFrame || window.msRequestAnimationFrame ||
-      function(callback) {
-        window.setTimeout(callback, 5000);
-      };
-  })();
+  const loop = new GameLoop(game, { window });
 
-  let lastTime = 0
-  function animationLoop(timestamp){
-    const deltaTime = timestamp - lastTime;
-    lastTime = timestamp;
-    game.update(deltaTime);
-    game.draw();
-    requestAnimationFrame(animationLoop);
-  }
+  const restartButton = document.getElementById('restart-button');
+  const showRestartButton = () => { restartButton.hidden = false; };
+  const handleRestart = () => {
+    if (restartButton.hidden || game.isPaused()) return;
+    restartButton.hidden = true;
+    game.reset();
+  };
+  const handleRestartKey = (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== 'r' && event.key !== 'R') return;
+    handleRestart();
+  };
+  document.addEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
+  restartButton.addEventListener('click', handleRestart);
+  window.addEventListener('keydown', handleRestartKey);
 
   disableAntiAliasing(ctx)
-  animationLoop(0);
+  const restoreCanvasSettings = () => disableAntiAliasing(ctx);
+  window.addEventListener('resize', restoreCanvasSettings);
+  window.addEventListener('orientationchange', restoreCanvasSettings);
+  window.addEventListener('beforeunload', () => {
+    window.removeEventListener('resize', restoreCanvasSettings);
+    window.removeEventListener('orientationchange', restoreCanvasSettings);
+    document.removeEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
+    restartButton.removeEventListener('click', handleRestart);
+    window.removeEventListener('keydown', handleRestartKey);
+    loop.stop();
+    e2eHarness.destroy();
+    mobileSystem.destroy();
+    game.destroy();
+  });
+  loop.start();
 
 }); } // end if (typeof window !== 'undefined')

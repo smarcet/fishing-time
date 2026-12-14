@@ -7,14 +7,23 @@ class Tuna extends CatchableFish {
     this._sh = this._spriteFrameSize.getHeight();  // TUNA_FRAME_HEIGHT = 300
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed   = TUNA_DRIFT_SPEED;
-    this._strength     = FISH_SPECS['tuna'].strength;
-    this._escapeRate   = FISH_SPECS['tuna'].escape_rate;
   }
 
   static randomSpawnY(canvasHeight, fishHeight, rng = Math.random) {
     const minY = WATER_SURFACE_Y + 100;  // deep-water zone (same as HammerHeadShark & SwordFish)
     const maxY = Math.max(minY, canvasHeight - fishHeight);
     return minY + rng() * (maxY - minY);
+  }
+
+  static create(game, ctx, spec) {
+    return new Tuna(
+      game, ctx, spec.size,
+      new Point(
+        Tuna.randomSpawnX(game.getSize().getWidth(), spec.size.getWidth()),
+        Tuna.randomSpawnY(game.getSize().getHeight(), spec.size.getHeight())
+      ),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   update() {

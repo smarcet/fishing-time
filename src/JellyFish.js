@@ -7,14 +7,23 @@ class JellyFish extends CatchableFish {
     this._sh = this._spriteFrameSize.getHeight();
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed   = JELLY_FISH_DRIFT_SPEED;
-    this._strength     = FISH_SPECS['jelly_fish'].strength;
-    this._escapeRate   = FISH_SPECS['jelly_fish'].escape_rate;
   }
 
   static randomSpawnY(canvasHeight, fishHeight, rng = Math.random) {
     const minY = WATER_SURFACE_Y;
     const maxY = Math.max(minY, canvasHeight * 0.8 - fishHeight);
     return minY + rng() * (maxY - minY);
+  }
+
+  static create(game, ctx, spec) {
+    return new JellyFish(
+      game, ctx, spec.size,
+      new Point(
+        JellyFish.randomSpawnX(game.getSize().getWidth(), spec.size.getWidth()),
+        JellyFish.randomSpawnY(game.getSize().getHeight(), spec.size.getHeight())
+      ),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   update() {

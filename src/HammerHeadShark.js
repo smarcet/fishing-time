@@ -7,14 +7,23 @@ class HammerHeadShark extends CatchableFish {
     this._sh = this._spriteFrameSize.getHeight();  // 463
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed   = HAMMERHEAD_SHARK_DRIFT_SPEED;
-    this._strength     = FISH_SPECS['hammerhead_shark'].strength;
-    this._escapeRate   = FISH_SPECS['hammerhead_shark'].escape_rate;
   }
 
   static randomSpawnY(canvasHeight, fishHeight, rng = Math.random) {
     const minY = WATER_SURFACE_Y + 100;  // deeper than LionFish
     const maxY = Math.max(minY, canvasHeight - fishHeight);
     return minY + rng() * (maxY - minY);
+  }
+
+  static create(game, ctx, spec) {
+    return new HammerHeadShark(
+      game, ctx, spec.size,
+      new Point(
+        HammerHeadShark.randomSpawnX(game.getSize().getWidth(), spec.size.getWidth()),
+        HammerHeadShark.randomSpawnY(game.getSize().getHeight(), spec.size.getHeight())
+      ),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   update() {

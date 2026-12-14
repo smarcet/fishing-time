@@ -1,4 +1,4 @@
-class Crab extends CatchableFish {
+class Crab extends PremiumCatchableFish {
 
   constructor(game, ctx, size, position, image, maxFrameX, maxFrameY, dieFrameX, dieFrameY, spriteFrameSize) {
     super(game, ctx, size, position, image, maxFrameX, maxFrameY, dieFrameX, dieFrameY);
@@ -7,8 +7,14 @@ class Crab extends CatchableFish {
     this._sh = this._spriteFrameSize.getHeight();
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed = CRAB_DRIFT_SPEED;
-    this._strength   = FISH_SPECS['crab'].strength;
-    this._escapeRate = FISH_SPECS['crab'].escape_rate;
+  }
+
+  static create(game, ctx, spec) {
+    return new Crab(
+      game, ctx, spec.size,
+      new Point(0, game.getSize().getHeight() * CRAB_SEABED_FACTOR),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   _drawCapturedSprite(dx, dy, w, h) {
@@ -17,29 +23,17 @@ class Crab extends CatchableFish {
     this._ctx.drawImage(this._image, this._dieFrameX * sw, this._dieFrameY * sh, sw, sh, dx, dy, w, h);
   }
 
-  draw() {
-    const w  = this._size.getWidth();
-    const h  = this._size.getHeight();
-    const sw = this._sw;
-    const sh = this._sh;
-    const dx = this._position.getX();
-    const dy = this._position.getY();
-
-    if (this._status === ENEMY_STATUS_CAPTURED) { this.drawCaptured(); return; }
-
-    if (this._game.isDebug()) {
-      this._ctx.fillStyle = 'red';
-      this._ctx.font = '16px serif';
-      this._ctx.fillText(`X ${dx} Y ${dy}`, 10, 260);
-      this._ctx.fillRect(dx, dy, w, h);
-    }
-
-    const flipX = this._direction === -1 ? -1 : 1;
-    this._ctx.save();
+  _drawTrafficSprite(dx, dy, w, h, sw, sh, flipX) {
     this._ctx.translate(dx + w / 2, dy + h / 2);
     this._ctx.scale(flipX, 1);
     this._ctx.drawImage(this._image, this._frameX * sw, this._frameY * sh, sw, sh, -w / 2, -h / 2, w, h);
-    this._ctx.restore();
+  }
+
+  _drawDebug(dx, dy, w, h) {
+    this._ctx.fillStyle = 'red';
+    this._ctx.font = '16px serif';
+    this._ctx.fillText(`X ${dx} Y ${dy}`, 10, 260);
+    this._ctx.fillRect(dx, dy, w, h);
   }
 }
 

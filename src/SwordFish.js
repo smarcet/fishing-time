@@ -7,14 +7,23 @@ class SwordFish extends CatchableFish {
     this._sh = this._spriteFrameSize.getHeight();  // 416
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed   = SWORDFISH_DRIFT_SPEED;
-    this._strength     = FISH_SPECS['sword_fish'].strength;
-    this._escapeRate   = FISH_SPECS['sword_fish'].escape_rate;
   }
 
   static randomSpawnY(canvasHeight, fishHeight, rng = Math.random) {
     const minY = WATER_SURFACE_Y + 100;  // same depth zone as HammerHeadShark
     const maxY = Math.max(minY, canvasHeight - fishHeight);
     return minY + rng() * (maxY - minY);
+  }
+
+  static create(game, ctx, spec) {
+    return new SwordFish(
+      game, ctx, spec.size,
+      new Point(
+        SwordFish.randomSpawnX(game.getSize().getWidth(), spec.size.getWidth()),
+        SwordFish.randomSpawnY(game.getSize().getHeight(), spec.size.getHeight())
+      ),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   update() {

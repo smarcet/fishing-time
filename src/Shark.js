@@ -7,14 +7,23 @@ class Shark extends CatchableFish {
     this._sh = this._spriteFrameSize.getHeight();  // 512
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed   = SHARK_DRIFT_SPEED;
-    this._strength     = FISH_SPECS['shark'].strength;
-    this._escapeRate   = FISH_SPECS['shark'].escape_rate;
   }
 
   static randomSpawnY(canvasHeight, fishHeight, rng = Math.random) {
     const minY = WATER_SURFACE_Y + 200;  // deepest tier - below hammerhead (+100)
     const maxY = Math.max(minY, canvasHeight - fishHeight);
     return minY + rng() * (maxY - minY);
+  }
+
+  static create(game, ctx, spec) {
+    return new Shark(
+      game, ctx, spec.size,
+      new Point(
+        Shark.randomSpawnX(game.getSize().getWidth(), spec.size.getWidth()),
+        Shark.randomSpawnY(game.getSize().getHeight(), spec.size.getHeight())
+      ),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   update() {

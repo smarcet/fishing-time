@@ -8,14 +8,20 @@ class Octopus extends CatchableFish {
     this._sw = this._spriteFrameSize.getWidth();
     this._sh = this._spriteFrameSize.getHeight();
     this._staggerFrame = ANIM_STAGGER_SLOW;
-    this._strength   = FISH_SPECS['octopus'].strength;
-    this._escapeRate = FISH_SPECS['octopus'].escape_rate;
     this._bobAmplitude = ANIM_BOB_AMPLITUDE;
     this._bobSpeed = ANIM_BOB_SPEED;
     this._maxAngle = ANIM_MAX_TILT_ANGLE;
     this._bobPhase = 0;
     this._bobOffset = 0;
     this._angle = 0;
+  }
+
+  static create(game, ctx, spec) {
+    return new Octopus(
+      game, ctx, spec.size,
+      new Point(0, game.getSize().getHeight() * OCTOPUS_SPAWN_Y_FACTOR),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   update() {

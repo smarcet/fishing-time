@@ -7,14 +7,23 @@ class LionFish extends CatchableFish {
     this._sh = this._spriteFrameSize.getHeight();
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed   = LION_FISH_DRIFT_SPEED;
-    this._strength     = FISH_SPECS['lion_fish'].strength;
-    this._escapeRate   = FISH_SPECS['lion_fish'].escape_rate;
   }
 
   static randomSpawnY(canvasHeight, fishHeight, rng = Math.random) {
     const minY = WATER_SURFACE_Y;
     const maxY = Math.max(minY, canvasHeight * 0.7 - fishHeight);
     return minY + rng() * (maxY - minY);
+  }
+
+  static create(game, ctx, spec) {
+    return new LionFish(
+      game, ctx, spec.size,
+      new Point(
+        LionFish.randomSpawnX(game.getSize().getWidth(), spec.size.getWidth()),
+        LionFish.randomSpawnY(game.getSize().getHeight(), spec.size.getHeight())
+      ),
+      spec.image, spec.maxFrameX, spec.maxFrameY, spec.dieFrameX, spec.dieFrameY, spec.spriteFrameSize
+    );
   }
 
   update() {
