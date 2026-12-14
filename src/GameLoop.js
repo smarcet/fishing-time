@@ -18,11 +18,20 @@ class GameLoop {
       : (this._window && this._window.clearTimeout ? this._window.clearTimeout.bind(this._window) : null);
   }
 
+  // rAF timestamps count from page navigation, not from start(). Anchoring the
+  // first frame at "now" keeps a slow page load from being billed to the round
+  // timer as one giant first deltaTime (ADR-0051).
   start() {
     this.stop();
     this._stopped = false;
-    this._lastTime = 0;
-    this._tick(0);
+    const now = this._now();
+    this._lastTime = now;
+    this._tick(now);
+  }
+
+  _now() {
+    const perf = this._window && this._window.performance;
+    return perf && typeof perf.now === 'function' ? perf.now() : 0;
   }
 
   stop() {

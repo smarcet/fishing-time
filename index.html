@@ -7,7 +7,7 @@
     <link rel="icon" href="data:,">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#003d7a">
-    <link href="main.css?v=6" rel="stylesheet"/>
+    <link href="main.css?v=7" rel="stylesheet"/>
     <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(console.error); }</script>
     <script src="src/constants.js?v=32"></script>
     <script src="src/InputSystem.js?v=1"></script>
@@ -69,10 +69,16 @@
     <script src="src/FishSpawner.js?v=5"></script>
     <script src="src/Layer.js?v=1"></script>
     <script src="src/Game.js?v=20"></script>
-    <script src="src/GameLoop.js?v=1"></script>
-    <script src="src/main.js?v=9"></script>
+    <script src="src/GameLoop.js?v=2"></script>
+    <script src="src/LoadingScreen.js?v=1"></script>
+    <script src="src/main.js?v=10"></script>
 </head>
 <body>
+    <div id="loading-screen" role="status" aria-live="polite">
+        <div class="loading-title">Fishing Time!</div>
+        <div class="loading-bar"><div class="loading-bar-fill" id="loading-bar-fill"></div></div>
+        <div class="loading-text" id="loading-text">Loading...</div>
+    </div>
     <canvas id="canvas1" class="disable-anti-aliasing">
     </canvas>
     <div id="rotate-overlay" hidden>Rotate your phone to play</div>

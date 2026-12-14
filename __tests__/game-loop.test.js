@@ -125,4 +125,17 @@ describe('GameLoop', () => {
     expect(game.update).toHaveBeenCalledTimes(2);
     expect(game.draw).toHaveBeenCalledTimes(2);
   });
+
+  test('a slow page load is not billed to the first frame (ADR-0051)', () => {
+    const game = { update: jest.fn(), draw: jest.fn() };
+    const win = makeWindow();
+    win.performance = { now: () => 12000 };   // page took 12 s to load
+    const loop = new GameLoop(game, { window: win });
+    loop.start();
+
+    drain(win, 12016);
+
+    expect(game.update).toHaveBeenNthCalledWith(1, 0);
+    expect(game.update).toHaveBeenNthCalledWith(2, 16);
+  });
 });
