@@ -62,7 +62,7 @@ class PremiumCatchableFish extends CatchableFish {
   _drawPremiumSparkles(dx, dy, w, h) {
     const cx = dx + w / 2;
     const cy = dy + h / 2;
-    const r  = Math.max(w, h) * PREMIUM_SPARKLE_SIZE_FACTOR;
+    const r  = Math.min(PREMIUM_SPARKLE_MAX_RADIUS, Math.max(w, h) * PREMIUM_SPARKLE_SIZE_FACTOR);
 
     for (const anchor of PREMIUM_SPARKLE_ANCHORS) {
       const t = ((this._pulseTick + anchor.phase) % PREMIUM_SPARKLE_PERIOD) / PREMIUM_SPARKLE_PERIOD;
