@@ -52,6 +52,18 @@ describe('combo multiplier (ADR-0044)', () => {
     expect(ss.getStreak()).toBe(0);
   });
 
+  test.each(['Barracuda', 'JellyFish'])('a %s escape resets the streak without any score change', (type) => {
+    const ss = new ScoreSystem();
+    for (let i = 0; i < COMBO_CATCHES_PER_LEVEL; i++) catchFish(ss);
+    const before = ss.getScore();
+    const popups = ss._animations.length;
+    ss._handleEscape({ detail: { enemyType: type, x: 0, y: 0 } });
+    expect(ss.getStreak()).toBe(0);
+    expect(ss.getNextMultiplier()).toBe(1);
+    expect(ss.getScore()).toBe(before);
+    expect(ss._animations.length).toBe(popups);
+  });
+
   test('popup text shows the multiplier only when > 1', () => {
     const ss = new ScoreSystem();
     for (let i = 0; i <= COMBO_CATCHES_PER_LEVEL; i++) catchFish(ss);

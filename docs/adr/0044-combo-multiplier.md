@@ -17,7 +17,9 @@ and no sense of momentum.
 - The multiplier applied to a catch is `min(COMBO_MAX_MULTIPLIER, 1 + floor((streak - 1) / COMBO_CATCHES_PER_LEVEL))`.
   With the defaults (3 per level, max x3), catches 1–3 score x1, 4–6 x2, and 7+ x3.
 - Catching anything with a negative value (trash, jellyfish, barracuda) and any
-  escape reset the streak to 0.
+  escape reset the streak to 0. That includes a hooked trap fish (barracuda,
+  jellyfish) breaking free: hooking it was the mistake, so letting it go costs the
+  streak but no points.
 - Negative values and escape penalties are **never** multiplied. The combo raises
   rewards; it does not make mistakes more punishing.
 - The capture popup shows the multiplier (`+500 x2`), and the HUD shows `Combo xN`
