@@ -98,6 +98,7 @@ const EVENT_REEL_START         = 'reelStart';
 const EVENT_REEL_STOP          = 'reelStop';
 const EVENT_TIME_BONUS         = 'timeBonus';
 const EVENT_BOSS_APPEARED      = 'bossAppeared';
+const EVENT_HELM_COMPLETED     = 'helmCompleted';
 const TOUCH_REEL_STOP_DELAY_MS = 80;
 const TOUCH_DUPLICATE_TAP_GUARD_MS = 30;
 
@@ -113,6 +114,12 @@ const IMPACT_TIERS = Object.freeze([
   Object.freeze({ minScore: 1000, hitStopFrames: 6, shakeAmplitude: 12, shakeFrames: 24 }), // TUNE
   Object.freeze({ minScore: 300,  hitStopFrames: 3, shakeAmplitude: 6,  shakeFrames: 16 }), // TUNE
 ]);
+
+// Helm meter (ADR-0047): every big catch (base score >= HELM_MIN_SCORE) lights one
+// slot of the ship's wheel; filling all slots grants HELM_BONUS_SECONDS and empties it.
+const HELM_SLOTS          = 4;   // TUNE
+const HELM_MIN_SCORE      = 100; // TUNE - octopus and up
+const HELM_BONUS_SECONDS  = 15;  // TUNE
 
 const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-0043)
 
@@ -883,11 +890,12 @@ if (typeof module !== 'undefined' && module.exports) {
     BUBBLE_RING_COUNT, BUBBLE_RING_STAGGER,
     EVENT_ENEMY_CAPTURED, EVENT_ENEMY_ESCAPED, EVENT_ENEMY_EVADED,
     EVENT_ENEMY_HOOKED, EVENT_ROD_CASTED, EVENT_REEL_RETRIEVING, EVENT_HOOK_IDLE, EVENT_REEL_POWER_CHANGED, EVENT_TIMER_TIMEUP,
-    EVENT_CAST_REQUESTED, EVENT_REEL_TAP, EVENT_REEL_START, EVENT_REEL_STOP, EVENT_TIME_BONUS, EVENT_BOSS_APPEARED,
+    EVENT_CAST_REQUESTED, EVENT_REEL_TAP, EVENT_REEL_START, EVENT_REEL_STOP, EVENT_TIME_BONUS, EVENT_BOSS_APPEARED, EVENT_HELM_COMPLETED,
     TOUCH_REEL_STOP_DELAY_MS, TOUCH_DUPLICATE_TAP_GUARD_MS,
     GAME_NEEDED_SCORE,
     COMBO_CATCHES_PER_LEVEL, COMBO_MAX_MULTIPLIER, IMPACT_TIERS,
     BOSS_ENEMY_TYPES, BOSS_ANNOUNCE_FRAMES, BOSS_ANNOUNCE_FADE_IN, BOSS_ANNOUNCE_FADE_OUT,
     BOSS_ANNOUNCE_DIM_ALPHA, BOSS_ANNOUNCE_TITLE,
+    HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS,
   };
 }
