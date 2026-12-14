@@ -10,8 +10,9 @@ on:
 permissions:
   contents: write
 
+# Own group so it never displaces a pending PR preview (see pr-preview.yml).
 concurrency:
-  group: gh-pages-deploy
+  group: pages-main
   cancel-in-progress: false
 
 jobs:
@@ -33,3 +34,4 @@ jobs:
           folder: _site
           branch: gh-pages
           clean-exclude: pr-preview
+          attempt-limit: 5
