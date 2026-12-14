@@ -31,7 +31,7 @@ const CRAB_SEABED_FACTOR     = 0.85;  // canvas-height fraction for spawn Y (sea
 const LOBSTER_DRIFT_SPEED           = 5.0;   // px/tick - fastest in game (swordfish=4.5, crab=4.0)
 const CHEST_WITH_JEWELS_DRIFT_SPEED = 5.25;   // px/tick - ties Lobster (muy muy rápida)
 const ANGLER_FLISH_DRIFT_SPEED      = 5.6;   // px/tick - fastest premium bottom-lane catch
-const LOBSTER_TRAFFIC_OFFSET_Y = 24;  // px - keeps the small lobster close to the seabed
+const LOBSTER_TRAFFIC_OFFSET_Y = 24;  // px - pushes the lobster onto the seabed (clamped to the canvas bottom)
 const OCTOPUS_SPAWN_Y_FACTOR = 0.65;  // canvas-height fraction for spawn Y (mid-deep)
 // Premium catch highlight (PremiumCatchableFish) - rim glint + sparkles, gold/amber, no shadowBlur
 const PREMIUM_PULSE_SPEED         = 0.105;                     // rad/frame ~= 1.0s cycle @60fps
@@ -42,6 +42,7 @@ const PREMIUM_GLINT_ALPHA_MIN     = 0.30;
 const PREMIUM_GLINT_ALPHA_MAX     = 0.65;
 const PREMIUM_SPARKLE_COLOR       = 'rgba(255, 246, 208, 1)';  // #FFF6D0 white-gold
 const PREMIUM_SPARKLE_SIZE_FACTOR = 0.16;                      // x max(w,h) = peak outer radius
+const PREMIUM_SPARKLE_MAX_RADIUS = 32;                       // px cap so boss-sized sprites don't get giant stars - TUNE
 const PREMIUM_SPARKLE_PERIOD      = 96;                        // frames/cycle (~1.6s @60fps)
 const PREMIUM_SPARKLE_DUTY        = 0.40;                      // visible fraction; spacing<window -> ~2 overlap
 // 5 anchors, phase spacing 19, active window ceil(96*0.40)=39 -- ~2 sparkles visible simultaneously
@@ -470,7 +471,9 @@ const FISH_DEFINITIONS = [
     id:        ENEMY_TYPE_LOBSTER,
     className: FISH_CLASS_LOBSTER,
     domId:     'lobster_sprite',
-    displayH:   89,  displayW: 188,
+    // Boss size (ADR-0046): the biggest creature in the sea, just above the
+    // Hammerhead (600x348 box). Keeps the 808x384 frame aspect ratio.
+    displayH:  304,  displayW: 640,
     frameH:    384,  frameW:  808,
     maxFrameX: 6,    maxFrameY: 6,
     dieFrameX: 0,    dieFrameY: 0,
@@ -849,7 +852,7 @@ if (typeof module !== 'undefined' && module.exports) {
     PREMIUM_PULSE_SPEED,
     PREMIUM_GLINT_COLOR_CORE, PREMIUM_GLINT_COLOR_EDGE,
     PREMIUM_GLINT_RADIUS_FACTOR, PREMIUM_GLINT_ALPHA_MIN, PREMIUM_GLINT_ALPHA_MAX,
-    PREMIUM_SPARKLE_COLOR, PREMIUM_SPARKLE_SIZE_FACTOR,
+    PREMIUM_SPARKLE_COLOR, PREMIUM_SPARKLE_SIZE_FACTOR, PREMIUM_SPARKLE_MAX_RADIUS,
     PREMIUM_SPARKLE_PERIOD, PREMIUM_SPARKLE_DUTY, PREMIUM_SPARKLE_ANCHORS,
     LION_FISH_DRIFT_SPEED, HAMMERHEAD_SHARK_DRIFT_SPEED, SHARK_DRIFT_SPEED,
     SWORDFISH_DRIFT_SPEED, BARRACUDA_DRIFT_SPEED, SQUID_DRIFT_SPEED, TUNA_DRIFT_SPEED, CLOWN_FISH_DRIFT_SPEED,

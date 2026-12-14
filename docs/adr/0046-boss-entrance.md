@@ -29,6 +29,17 @@ often didn't notice it until it was already gone. It spawns on a guaranteed time
 - **Audio:** `AudioSystem` plays the until-now unused `sfx/rare-fish.mp3` on the
   same event.
 - Gameplay never pauses: the player can start positioning while the banner is up.
+- **Boss size:** the Lobster grows from 188×89 to 640×304 (×3.4), keeping the
+  808×384 frame aspect ratio. That makes it the widest creature in the sea, just
+  above the Hammerhead (600 px). A test enforces this. The arcade's "half the
+  screen" proportion was rejected as an in-play size: at that scale the lobster
+  covers the seabed and becomes impossible to miss. On mobile, `spriteScale` (0.48)
+  brings it to about 307×146. Its fight is unchanged, because it is already the
+  hardest in the game (strength 50 × escape rate 2.8 ≈ 7 taps/s to hold it), which
+  offsets the bigger hitbox.
+- **Sparkle cap:** premium sparkles scaled with sprite size, so the lobster got
+  ~100 px stars. They are now capped at `PREMIUM_SPARKLE_MAX_RADIUS` (32 px), which
+  only affects boss-sized sprites.
 
 ## Alternatives Considered
 

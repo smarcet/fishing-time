@@ -147,3 +147,29 @@ describe('TimerSystem helm bonus', () => {
     });
   });
 });
+
+describe('HelmMeter placement', () => {
+  test('sits in the top-left corner regardless of canvas width', () => {
+    const m = new HelmMeter({ slots: 4, image: null });
+    const a = mockCtx();
+    m.draw(a, 1280);
+    const b = mockCtx();
+    m.draw(b, 640);
+    const [x, y] = a.translate.mock.calls[0];
+    expect(b.translate.mock.calls[0]).toEqual([x, y]);
+    expect(x).toBeLessThan(120);
+    expect(y).toBeLessThan(120);
+  });
+});
+
+describe('HelmMeter minimum size', () => {
+  test('never draws smaller than the readable minimum on tiny HUD scales', () => {
+    const img = {};
+    const m = new HelmMeter({ slots: 4, image: img });
+    m.setScale(0.2);
+    const ctx = mockCtx();
+    m.draw(ctx, 844);
+    const size = ctx.drawImage.mock.calls[0][3];      // drawn width = 2.5 r
+    expect(size / 2.5).toBeGreaterThanOrEqual(26 - 1e-9);
+  });
+});

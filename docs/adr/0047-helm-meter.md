@@ -28,8 +28,10 @@ New `HelmMeter`, event-driven like the other HUD systems:
   `EVENT_TIME_BONUS`, so near a full clock the popup no longer claims "+15s" when the
   cap allowed less. If nothing was gained, no popup appears. This also applies to the
   Clock pickup; its existing tests already assumed headroom.
-- Drawn in the HUD under Score / Best / Combo, scaled with `hudScale`. Newly lit
-  slots pop in.
+- Drawn in the **top-left corner** of the HUD, mirroring Score / Best / Combo on the
+  right, and scaled with `hudScale`. A first version stacked it under the score, which
+  crowded the right side. Newly lit slots pop in, and the `+15s` popup appears to the
+  right of the wheel.
 
 ## Alternatives Considered
 

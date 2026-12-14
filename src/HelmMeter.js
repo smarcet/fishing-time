@@ -7,8 +7,9 @@
 // Unlike the combo (ADR-0044), progress is never lost during a round.
 
 const HELM_HUD_RADIUS       = 42;   // px at hudScale 1
-const HELM_HUD_MARGIN_RIGHT = 20;
-const HELM_HUD_TOP          = 150;  // below Score / Best / Combo
+const HELM_HUD_MIN_RADIUS   = 26;   // px floor so slots stay readable on phones (small hudScale) - TUNE
+const HELM_HUD_MARGIN_LEFT  = 20;   // top-left corner, mirroring Score / Best on the right
+const HELM_HUD_TOP          = 20;
 const HELM_SLOT_RADIUS      = 9;
 const HELM_SLOT_DISTANCE    = 0.98; // fraction of the wheel radius
 const HELM_SPIN_FRAMES      = 45;   // celebration spin after completing
@@ -81,12 +82,16 @@ class HelmMeter {
     return out;
   }
 
+  // canvasWidth is unused since the wheel moved to the left; kept so Game's call
+  // matches ScoreSystem.draw(ctx, canvasWidth).
   draw(ctx, canvasWidth) {
-    const s = this._scale;
+    // Effective scale: the HUD scale, but never below the readable minimum.
+    const s = Math.max(this._scale, HELM_HUD_MIN_RADIUS / HELM_HUD_RADIUS);
     const r = HELM_HUD_RADIUS * s;
-    const cx = canvasWidth - HELM_HUD_MARGIN_RIGHT * s - r;
-    const cy = HELM_HUD_TOP * s + r;
-    this._lastAnchor = { x: cx - r * 3.4, y: cy + r * 0.3 };  // "+15s" popup starts left of the wheel
+    // The sprite is drawn 1.25r around the centre (handles stick out past the rim).
+    const cx = HELM_HUD_MARGIN_LEFT * s + r * 1.25;
+    const cy = HELM_HUD_TOP * s + r * 1.25;
+    this._lastAnchor = { x: cx + r * 1.5, y: cy + r * 0.3 };  // "+15s" popup starts right of the wheel
 
     const spinning = this._spinFrames > 0;
     const t = spinning ? 1 - this._spinFrames / HELM_SPIN_FRAMES : 0;

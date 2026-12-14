@@ -17,8 +17,8 @@ const LOBSTER_MAX_FRAME_X   = 6;
 const LOBSTER_MAX_FRAME_Y   = 6;
 const LOBSTER_DIE_FRAME_X   = 0;
 const LOBSTER_DIE_FRAME_Y   = 0;
-const LOBSTER_DISPLAY_W     = 188;
-const LOBSTER_DISPLAY_H     = 89;
+const LOBSTER_DISPLAY_W     = 640;
+const LOBSTER_DISPLAY_H     = 304;
 
 const lobsterDefinition = FISH_DEFINITIONS.find(def => def.id === ENEMY_TYPE_LOBSTER);
 
@@ -218,8 +218,8 @@ describe('Lobster movement', () => {
   });
 
   test('isOffScreen() returns true when fully past the left edge', () => {
-    // displayW=150 so x < -150 => off-screen left
-    const { lobster } = makeLobster(-400, 500, FISH_TRAFFIC_DIRECTION_LEFT);
+    // x < -displayW => off-screen left
+    const { lobster } = makeLobster(-(LOBSTER_DISPLAY_W + 10), 500, FISH_TRAFFIC_DIRECTION_LEFT);
     expect(lobster.isOffScreen()).toBe(true);
   });
 });
@@ -238,5 +238,20 @@ describe('Lobster _drawCapturedSprite normalized spritesheet', () => {
     lobster._drawCapturedSprite(-150, -40, LOBSTER_DISPLAY_W, LOBSTER_DISPLAY_H);
     const call = mockCtx.drawImageCalls[0];
     expect(call[4]).toBe(LOBSTER_FRAME_HEIGHT);
+  });
+});
+
+describe('Lobster boss size (ADR-0046)', () => {
+  // Width, not box area: the Hammerhead's box is tall because of its fins,
+  // but on screen the lobster reads as the bigger creature.
+  test('is the widest creature in the sea', () => {
+    const others = FISH_DEFINITIONS.filter(d => d !== lobsterDefinition);
+    others.forEach(d => expect(lobsterDefinition.displayW).toBeGreaterThan(d.displayW));
+  });
+
+  test('keeps the sprite frame aspect ratio', () => {
+    const frameRatio = lobsterDefinition.frameW / lobsterDefinition.frameH;
+    const displayRatio = lobsterDefinition.displayW / lobsterDefinition.displayH;
+    expect(displayRatio).toBeCloseTo(frameRatio, 1);
   });
 });

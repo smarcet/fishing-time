@@ -246,3 +246,19 @@ describe('PremiumCatchableFish captured state', () => {
     expect(mockCtx.drawImage).not.toHaveBeenCalled();
   });
 });
+
+describe('premium sparkle size cap (ADR-0046)', () => {
+  test('sparkle radius never exceeds PREMIUM_SPARKLE_MAX_RADIUS, even on boss-sized sprites', () => {
+    const { PremiumCatchableFish } = require('../index.js');
+    const fish = Object.create(PremiumCatchableFish.prototype);
+    fish._pulseTick = 0;
+    const radii = [];
+    fish._drawSparkleStar = (x, y, r) => radii.push(r);
+    for (let t = 0; t < PREMIUM_SPARKLE_PERIOD; t++) {
+      fish._pulseTick = t;
+      fish._drawPremiumSparkles(0, 0, 640, 304);
+    }
+    expect(radii.length).toBeGreaterThan(0);
+    radii.forEach(r => expect(r).toBeLessThanOrEqual(PREMIUM_SPARKLE_MAX_RADIUS));
+  });
+});
