@@ -26,7 +26,7 @@ class TimerSystem extends GameObject {
     // Helm meter reward (ADR-0047)
     this._handleHelmCompleted = (e) => {
       const d = (e && e.detail) || {};
-      this.addBonus(d.seconds ?? HELM_BONUS_SECONDS, d.x, d.y);
+      this.addBonus(d.seconds ?? TUNING.helmBonusSeconds, d.x, d.y);
     };
     // Generic time prize (message bottle, ADR-0049)
     this._handleBonusTime = (e) => {

@@ -19,7 +19,7 @@ const TELESCOPE_HUD_Y        = 140;
 
 class TelescopePowerUp {
   constructor(options = {}) {
-    this._duration = options.duration || TELESCOPE_DURATION_FRAMES;
+    this._durationOverride = options.duration || null;   // tests; otherwise read TUNING live
     this._image = options.image !== undefined
       ? options.image
       : (typeof document !== 'undefined' && document.getElementById ? document.getElementById('telescope_sprite') : null);
@@ -42,7 +42,7 @@ class TelescopePowerUp {
   }
 
   // A second telescope refreshes the timer (does not stack beyond one duration).
-  activate() { this._frames = this._duration; }
+  activate() { this._frames = this._durationOverride || Math.round(TUNING.telescopeSeconds * 60); }
   isActive() { return this._frames > 0; }
   getSecondsLeft() { return Math.ceil(this._frames / 60); }
 

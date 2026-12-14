@@ -101,6 +101,7 @@ const EVENT_BOSS_APPEARED      = 'bossAppeared';
 const EVENT_HELM_COMPLETED     = 'helmCompleted';
 const EVENT_BONUS_POINTS       = 'bonusPoints';  // { points, x, y, label }
 const EVENT_BONUS_TIME         = 'bonusTime';    // { seconds, x, y }
+const EVENT_COMBO_CHANGED      = 'comboChanged'; // { multiplier, previous } (ADR-0054)
 const TOUCH_REEL_STOP_DELAY_MS = 80;
 const TOUCH_DUPLICATE_TAP_GUARD_MS = 30;
 
@@ -133,6 +134,22 @@ const MESSAGE_BOTTLE_PRIZES = Object.freeze([
 const TELESCOPE_DURATION_FRAMES = 600; // 10 s at 60 fps - TUNE
 
 const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-0043)
+
+// Live-tunable balance values (ADR-0053). Defaults mirror the constants above;
+// gameplay code reads these at use time, so the ?tune=1 panel can change them.
+// Not frozen on purpose. Never persisted outside ?tune=1.
+const TUNING_DEFAULTS = Object.freeze({
+  goalScore:         GAME_NEEDED_SCORE,
+  roundSeconds:      120,                     // TimerSystem TS_INITIAL_SECONDS
+  comboPerLevel:     COMBO_CATCHES_PER_LEVEL,
+  comboMax:          COMBO_MAX_MULTIPLIER,
+  helmSlots:         HELM_SLOTS,
+  helmMinScore:      HELM_MIN_SCORE,
+  helmBonusSeconds:  HELM_BONUS_SECONDS,
+  reelPower:         HOOK_STRUGGLE_REEL_POWER,
+  telescopeSeconds:  TELESCOPE_DURATION_FRAMES / 60,
+});
+const TUNING = Object.assign({}, TUNING_DEFAULTS);
 
 // Hook status string constants
 const HOOK_STATUS_IDLE             = 'IDLE';
@@ -951,12 +968,13 @@ if (typeof module !== 'undefined' && module.exports) {
     BUBBLE_RING_COUNT, BUBBLE_RING_STAGGER,
     EVENT_ENEMY_CAPTURED, EVENT_ENEMY_ESCAPED, EVENT_ENEMY_EVADED,
     EVENT_ENEMY_HOOKED, EVENT_ROD_CASTED, EVENT_REEL_RETRIEVING, EVENT_HOOK_IDLE, EVENT_REEL_POWER_CHANGED, EVENT_TIMER_TIMEUP,
-    EVENT_CAST_REQUESTED, EVENT_REEL_TAP, EVENT_REEL_START, EVENT_REEL_STOP, EVENT_TIME_BONUS, EVENT_BOSS_APPEARED, EVENT_HELM_COMPLETED, EVENT_BONUS_POINTS, EVENT_BONUS_TIME,
+    EVENT_CAST_REQUESTED, EVENT_REEL_TAP, EVENT_REEL_START, EVENT_REEL_STOP, EVENT_TIME_BONUS, EVENT_BOSS_APPEARED, EVENT_HELM_COMPLETED, EVENT_BONUS_POINTS, EVENT_BONUS_TIME, EVENT_COMBO_CHANGED,
     TOUCH_REEL_STOP_DELAY_MS, TOUCH_DUPLICATE_TAP_GUARD_MS,
     GAME_NEEDED_SCORE,
     COMBO_CATCHES_PER_LEVEL, COMBO_MAX_MULTIPLIER, IMPACT_TIERS,
     BOSS_ENEMY_TYPES, BOSS_ANNOUNCE_FRAMES, BOSS_ANNOUNCE_FADE_IN, BOSS_ANNOUNCE_FADE_OUT,
     BOSS_ANNOUNCE_DIM_ALPHA, BOSS_ANNOUNCE_TITLE,
     HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, MESSAGE_BOTTLE_PRIZES, TELESCOPE_DURATION_FRAMES,
+    TUNING, TUNING_DEFAULTS,
   };
 }

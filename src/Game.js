@@ -49,12 +49,13 @@ class Game extends GameObject{
     this._inputSystem = this._inputHandler;
     this._handleTimeUp = () => {
       if (this._gameResult !== null) return;
-      this._gameResult = this._scoreSystem.getScore() >= GAME_NEEDED_SCORE ? 'win' : 'lose';
+      this._gameResult = this._scoreSystem.getScore() >= TUNING.goalScore ? 'win' : 'lose';
     };
     if (typeof document !== 'undefined') {
       document.addEventListener(EVENT_TIMER_TIMEUP, this._handleTimeUp);
     }
     this._audioSystem = new AudioSystem();
+    this._soundFx = new SoundFx();   // ADR-0054: lives for the whole session, unlocked on "Tap to play" 
 
     this._initRoundState();
     this._applyProfileScales();
@@ -77,7 +78,7 @@ class Game extends GameObject{
     this._messageBottleReward = new MessageBottleReward();
     this._telescope = new TelescopePowerUp();
     this._reelPowerBar = new ReelPowerBar();
-    this._timerSystem = new TimerSystem(this._ctx, this._size);
+    this._timerSystem = new TimerSystem(this._ctx, this._size, TUNING.roundSeconds);
     this._gameResult = null;
     this._resultElapsed = 0;
   }
@@ -295,6 +296,7 @@ class Game extends GameObject{
       this._inputSystem.destroy();
     }
     if (this._audioSystem && this._audioSystem.destroy) this._audioSystem.destroy();
+    if (this._soundFx && this._soundFx.destroy) this._soundFx.destroy();
   }
 
   setPaused(paused) {
@@ -303,8 +305,14 @@ class Game extends GameObject{
 
   // Title screen dismissed (ADR-0052). Drops any cast/reel input that arrived
   // while waiting (the Space that started the game must not also cast).
+  // The start/resume tap is the user gesture browsers require for Web Audio.
+  unlockAudio() {
+    if (this._soundFx && this._soundFx.unlock) this._soundFx.unlock();
+  }
+
   start() {
     this._waitingToStart = false;
+    this.unlockAudio();
     this._clearPendingInput();
     // Belt and braces: input handlers may still run after start() for the same
     // key/tap, so drop pending input once more on the first live frame.
@@ -318,6 +326,7 @@ class Game extends GameObject{
   setSuspended(suspended) {
     this._suspended = suspended === true;
     if (!this._suspended) {
+      this.unlockAudio();
       this._clearPendingInput();
       this._clearInputOnNextUpdate = true;
     }
