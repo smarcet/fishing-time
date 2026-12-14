@@ -69,8 +69,10 @@ class ScoreSystem {
     };
     this._handleEscape = (e) => {
       const pts = SCORE_MAP[e.detail.enemyType];
+      // Any escape breaks the combo -- including trap fish (Barracuda, JellyFish):
+      // hooking them was the mistake, so letting them go must not be a free pass.
+      if (pts !== undefined) this._streak = 0;
       if (pts !== undefined && pts > 0) {
-        this._streak = 0;
         this._score -= Math.floor(pts / ESCAPE_PENALTY_DIVISOR);
         this._persist();
         const delta = -Math.floor(pts / ESCAPE_PENALTY_DIVISOR);
