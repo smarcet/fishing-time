@@ -38,7 +38,7 @@ Each fish shows its value above it while it swims (see ADR-0043).
 
 **Big catches** (300+ base points) briefly freeze the action and shake the screen, and the Lobster hits hardest. The shake is disabled when the OS asks for reduced motion (see ADR-0045).
 
-**The King Lobster** gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046).
+**The King Lobster** is the biggest creature in the sea and gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046).
 
 Fish that get hooked will struggle — tap Space (or reel button) rapidly to fight them in before they escape.
 
@@ -157,7 +157,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 50 test suites (578 tests)
+npm test              # run all 50 test suites (581 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
