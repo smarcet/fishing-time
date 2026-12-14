@@ -26,6 +26,7 @@ class EnemyFactory {
       [ENEMY_TYPE_CHEST_WITH_JEWELS]: ChestWithJewels,
       [ENEMY_TYPE_CLOCK]:            Clock,
       [ENEMY_TYPE_MESSAGE_BOTTLE]:   MessageBottle,
+      [ENEMY_TYPE_TELESCOPE]:        Telescope,
     };
     this.specs = {};
     FISH_DEFINITIONS.forEach(def => {

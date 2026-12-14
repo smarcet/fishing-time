@@ -18,6 +18,8 @@ class FishValueLabels {
     this._scoreMap = scoreMap;
     // Pickups flagged `mystery` in FISH_DEFINITIONS show "?" instead of a value (ADR-0049).
     this._mystery = new Set(mysteryClasses || FISH_DEFINITIONS.filter(d => d.mystery).map(d => d.className));
+    // Pickups with a fixed text `label` (e.g. the telescope's "AIM", ADR-0050).
+    this._textLabels = new Map(FISH_DEFINITIONS.filter(d => typeof d.label === 'string').map(d => [d.className, d.label]));
     this._scale = 1;
   }
 
@@ -30,6 +32,7 @@ class FishValueLabels {
   labelFor(enemy) {
     if (!enemy || (typeof enemy.isCaptured === 'function' && enemy.isCaptured())) return null;
     if (this._mystery.has(enemy.constructor.name)) return '?';
+    if (this._textLabels.has(enemy.constructor.name)) return this._textLabels.get(enemy.constructor.name);
     const pts = this._scoreMap[enemy.constructor.name];
     if (pts === undefined || pts === 0) return null;
     return pts;
@@ -53,7 +56,7 @@ class FishValueLabels {
       const x = pos.getX() + size.getWidth() / 2;
       const y = pos.getY() - FISH_LABEL_OFFSET_Y * scale;
       const text = String(pts);
-      ctx.fillStyle = (pts === '?' || pts > 0) ? FISH_LABEL_COLOR_POSITIVE : FISH_LABEL_COLOR_NEGATIVE;
+      ctx.fillStyle = (typeof pts === 'string' || pts > 0) ? FISH_LABEL_COLOR_POSITIVE : FISH_LABEL_COLOR_NEGATIVE;
       ctx.strokeText(text, x, y);
       ctx.fillText(text, x, y);
     }
