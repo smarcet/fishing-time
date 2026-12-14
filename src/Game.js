@@ -68,6 +68,7 @@ class Game extends GameObject{
     this._fishValueLabels = new FishValueLabels();
     this._impactFeedback = new ImpactFeedback();
     this._bossAnnouncement = new BossAnnouncement();
+    this._helmMeter = new HelmMeter();
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size);
     this._gameResult = null;
@@ -83,6 +84,7 @@ class Game extends GameObject{
     if (this._reelPowerBar && this._reelPowerBar.destroy) this._reelPowerBar.destroy();
     if (this._impactFeedback && this._impactFeedback.destroy) this._impactFeedback.destroy();
     if (this._bossAnnouncement && this._bossAnnouncement.destroy) this._bossAnnouncement.destroy();
+    if (this._helmMeter && this._helmMeter.destroy) this._helmMeter.destroy();
   }
 
   reset() {
@@ -140,6 +142,7 @@ class Game extends GameObject{
       this._announceBosses(spawnedEnemies);
     }
     if (this._bossAnnouncement) this._bossAnnouncement.update();
+    if (this._helmMeter) this._helmMeter.update();
 
     // add bubbles
     if(!this._bubbles.length) {
@@ -199,6 +202,7 @@ class Game extends GameObject{
     }
     this._ctx.restore();
     this._scoreSystem.draw(this._ctx, this._size.getWidth());
+    if (this._helmMeter) this._helmMeter.draw(this._ctx, this._size.getWidth());
     this._reelPowerBar.draw(this._ctx);
     this._timerSystem.draw();
     if (this._bossAnnouncement && this._gameResult === null) {
@@ -310,6 +314,9 @@ class Game extends GameObject{
     }
     if (this._bossAnnouncement && typeof this._bossAnnouncement.setScale === 'function') {
       this._bossAnnouncement.setScale(hudScale);
+    }
+    if (this._helmMeter && typeof this._helmMeter.setScale === 'function') {
+      this._helmMeter.setScale(hudScale);
     }
   }
 

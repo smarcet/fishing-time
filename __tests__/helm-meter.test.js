@@ -1,0 +1,149 @@
+'use strict';
+
+const { HelmMeter, TimerSystem } = require('../index.js');
+const { HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, EVENT_HELM_COMPLETED, EVENT_TIME_BONUS } = require('../src/constants');
+
+const scoreMap = { Small: 25, Edge: 100, Big: 300, Shoe: -5 };
+
+function withDocument(fn) {
+  const saved = global.document;
+  const listeners = {};
+  const dispatched = [];
+  global.document = {
+    addEventListener: jest.fn((t, f) => { (listeners[t] = listeners[t] || []).push(f); }),
+    removeEventListener: jest.fn((t, f) => { listeners[t] = (listeners[t] || []).filter(x => x !== f); }),
+    dispatchEvent: jest.fn(e => { dispatched.push(e); (listeners[e.type] || []).forEach(f => f(e)); }),
+    getElementById: jest.fn(() => null),
+  };
+  try { return fn({ listeners, dispatched }); } finally { global.document = saved; }
+}
+
+function mockCtx() {
+  return {
+    save: jest.fn(), restore: jest.fn(), translate: jest.fn(), rotate: jest.fn(),
+    drawImage: jest.fn(), beginPath: jest.fn(), arc: jest.fn(), fill: jest.fn(), stroke: jest.fn(),
+    fillStyle: '', strokeStyle: '', lineWidth: 0, shadowBlur: 0, shadowColor: '',
+  };
+}
+
+describe('HelmMeter config', () => {
+  test('sane defaults', () => {
+    expect(HELM_SLOTS).toBeGreaterThan(1);
+    expect(HELM_MIN_SCORE).toBeGreaterThan(0);
+    expect(HELM_BONUS_SECONDS).toBeGreaterThan(0);
+  });
+
+  test('octopus (100) counts, puffer fish (25) does not', () => {
+    const m = new HelmMeter({ image: null });
+    expect(m.counts('Octopus')).toBe(true);
+    expect(m.counts('PufferFish')).toBe(false);
+    m.destroy();
+  });
+});
+
+describe('HelmMeter progress', () => {
+  test('only catches at or above the threshold light a slot', () => {
+    withDocument(() => {
+      const m = new HelmMeter({ scoreMap, minScore: 100, slots: 4, image: null });
+      m.onCapture('Small');
+      m.onCapture('Shoe');
+      m.onCapture('Unknown');
+      expect(m.getFilled()).toBe(0);
+      m.onCapture('Edge');
+      m.onCapture('Big');
+      expect(m.getFilled()).toBe(2);
+    });
+  });
+
+  test('filling the last slot fires EVENT_HELM_COMPLETED once and empties the meter', () => {
+    withDocument(({ dispatched }) => {
+      const m = new HelmMeter({ scoreMap, minScore: 100, slots: 3, bonusSeconds: 15, image: null });
+      m.onCapture('Big');
+      m.onCapture('Big');
+      expect(dispatched.filter(e => e.type === EVENT_HELM_COMPLETED)).toHaveLength(0);
+      m.onCapture('Big');
+      const done = dispatched.filter(e => e.type === EVENT_HELM_COMPLETED);
+      expect(done).toHaveLength(1);
+      expect(done[0].detail.seconds).toBe(15);
+      expect(m.getFilled()).toBe(0);
+      expect(m.getCompletions()).toBe(1);
+    });
+  });
+
+  test('keeps counting into the next cycle', () => {
+    withDocument(() => {
+      const m = new HelmMeter({ scoreMap, minScore: 100, slots: 2, image: null });
+      ['Big', 'Big', 'Big'].forEach(t => m.onCapture(t));
+      expect(m.getCompletions()).toBe(1);
+      expect(m.getFilled()).toBe(1);
+    });
+  });
+
+  test('listens to real capture events and stops after destroy()', () => {
+    withDocument(({ listeners }) => {
+      const m = new HelmMeter({ scoreMap, minScore: 100, slots: 4, image: null });
+      listeners[EVENT_ENEMY_CAPTURED].forEach(f => f({ detail: { enemyType: 'Big' } }));
+      expect(m.getFilled()).toBe(1);
+      m.destroy();
+      expect(listeners[EVENT_ENEMY_CAPTURED]).toHaveLength(0);
+    });
+  });
+});
+
+describe('HelmMeter drawing', () => {
+  test('slots sit on a circle, first one at the top', () => {
+    const m = new HelmMeter({ slots: 4, image: null });
+    const p = m.getSlotPositions(0, 0, 100);
+    expect(p).toHaveLength(4);
+    expect(p[0].x).toBeCloseTo(0);
+    expect(p[0].y).toBeLessThan(0);
+    p.forEach(q => expect(Math.hypot(q.x, q.y)).toBeCloseTo(98));
+  });
+
+  test('draws the wheel sprite and one arc per slot, no rotation when idle', () => {
+    const img = {};
+    const m = new HelmMeter({ slots: 4, image: img });
+    const ctx = mockCtx();
+    m.draw(ctx, 1280);
+    expect(ctx.drawImage).toHaveBeenCalledWith(img, expect.any(Number), expect.any(Number), expect.any(Number), expect.any(Number));
+    expect(ctx.arc).toHaveBeenCalledTimes(4);
+    expect(ctx.rotate).toHaveBeenCalledWith(0);
+  });
+
+  test('spins after completion and stops after the spin frames', () => {
+    withDocument(() => {
+      const m = new HelmMeter({ scoreMap, minScore: 100, slots: 1, image: null });
+      m.onCapture('Big');
+      m.update();
+      const ctx = mockCtx();
+      m.draw(ctx, 1280);
+      expect(ctx.rotate.mock.calls[0][0]).toBeGreaterThan(0);
+      for (let i = 0; i < 100; i++) m.update();
+      const ctx2 = mockCtx();
+      m.draw(ctx2, 1280);
+      expect(ctx2.rotate).toHaveBeenCalledWith(0);
+    });
+  });
+});
+
+describe('TimerSystem helm bonus', () => {
+  test('EVENT_HELM_COMPLETED adds time (capped) and announces EVENT_TIME_BONUS', () => {
+    withDocument(({ listeners, dispatched }) => {
+      const ts = new TimerSystem({}, new Size(720, 1280), 120);
+      ts.update(30000);
+      listeners[EVENT_HELM_COMPLETED].forEach(f => f({ detail: { seconds: 15, x: 5, y: 6 } }));
+      expect(ts._timeMs).toBe(105000);
+      const bonus = dispatched.find(e => e.type === EVENT_TIME_BONUS);
+      expect(bonus.detail).toEqual({ seconds: 15, x: 5, y: 6 });
+      dispatched.length = 0;
+      listeners[EVENT_HELM_COMPLETED].forEach(f => f({ detail: { seconds: 60 } }));
+      expect(ts._timeMs).toBe(120000);
+      // Only the 15 s of headroom were gained, and that is what the popup says.
+      expect(dispatched.find(e => e.type === EVENT_TIME_BONUS).detail.seconds).toBe(15);
+      dispatched.length = 0;
+      listeners[EVENT_HELM_COMPLETED].forEach(f => f({ detail: { seconds: 15 } }));
+      expect(dispatched.find(e => e.type === EVENT_TIME_BONUS)).toBeUndefined();
+      ts.destroy();
+    });
+  });
+});
