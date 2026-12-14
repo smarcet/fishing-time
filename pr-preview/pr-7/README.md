@@ -40,7 +40,7 @@ Each fish shows its value above it while it swims (see ADR-0043).
 
 **The King Lobster** is the biggest creature in the sea and gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046).
 
-**Helm meter:** every catch worth 100+ base points lights a slot of the ship's wheel in the top-left corner of the HUD. Filling all 4 adds 15 seconds to the clock. Progress is kept for the whole round (see ADR-0047).
+**Helm meter:** every catch worth 100+ base points lights a slot of the ship's wheel in the top-left corner of the HUD (it fades when the boat sails under it). Filling all 4 adds 15 seconds to the clock. Progress is kept for the whole round (see ADR-0047).
 
 Fish that get hooked will struggle — tap Space (or reel button) rapidly to fight them in before they escape.
 
@@ -159,7 +159,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 51 test suites (593 tests)
+npm test              # run all 51 test suites (598 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 

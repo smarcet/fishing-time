@@ -142,7 +142,14 @@ class Game extends GameObject{
       this._announceBosses(spawnedEnemies);
     }
     if (this._bossAnnouncement) this._bossAnnouncement.update();
-    if (this._helmMeter) this._helmMeter.update();
+    if (this._helmMeter) {
+      if (this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
+        const pos = this._player.getPosition();
+        const size = this._player.getSize();
+        this._helmMeter.setOccluder({ x: pos.getX(), y: pos.getY(), w: size.getWidth(), h: size.getHeight() });
+      }
+      this._helmMeter.update();
+    }
 
     // add bubbles
     if(!this._bubbles.length) {
