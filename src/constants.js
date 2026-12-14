@@ -138,9 +138,13 @@ const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-00
 // Live-tunable balance values (ADR-0053). Defaults mirror the constants above;
 // gameplay code reads these at use time, so the ?tune=1 panel can change them.
 // Not frozen on purpose. Never persisted outside ?tune=1.
+// Round length in seconds. TimerSystem's default and TUNING both read this, so
+// pasting a tuned value here changes normal rounds (ADR-0053).
+const ROUND_DURATION_SECONDS = 120;   // TUNE
+
 const TUNING_DEFAULTS = Object.freeze({
   goalScore:         GAME_NEEDED_SCORE,
-  roundSeconds:      120,                     // TimerSystem TS_INITIAL_SECONDS
+  roundSeconds:      ROUND_DURATION_SECONDS,
   comboPerLevel:     COMBO_CATCHES_PER_LEVEL,
   comboMax:          COMBO_MAX_MULTIPLIER,
   helmSlots:         HELM_SLOTS,
@@ -975,6 +979,6 @@ if (typeof module !== 'undefined' && module.exports) {
     BOSS_ENEMY_TYPES, BOSS_ANNOUNCE_FRAMES, BOSS_ANNOUNCE_FADE_IN, BOSS_ANNOUNCE_FADE_OUT,
     BOSS_ANNOUNCE_DIM_ALPHA, BOSS_ANNOUNCE_TITLE,
     HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, MESSAGE_BOTTLE_PRIZES, TELESCOPE_DURATION_FRAMES,
-    TUNING, TUNING_DEFAULTS,
+    TUNING, TUNING_DEFAULTS, ROUND_DURATION_SECONDS,
   };
 }

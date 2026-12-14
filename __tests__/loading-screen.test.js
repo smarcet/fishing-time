@@ -159,6 +159,16 @@ describe('Title screen: tap to play (ADR-0052)', () => {
     expect(win.addEventListener).toHaveBeenCalledWith('keydown', expect.any(Function), true);
   });
 
+  test('a pause shown before the old fade timer fires is not hidden by it', () => {
+    const { nodes, ls } = setup();
+    ls.ready(null, jest.fn());
+    nodes['loading-screen'].listeners.click({ type: 'click' });   // starts the 600 ms hide timer
+    jest.advanceTimersByTime(200);                                  // tab hidden quickly
+    ls.showPause(jest.fn());
+    jest.advanceTimersByTime(600);                                  // past the original deadline
+    expect(nodes['loading-screen'].hidden).toBe(false);
+  });
+
   test('showPause() brings the screen back as "Paused" and resumes on tap', () => {
     const { nodes, selectors, ls } = setup();
     ls.ready(null, jest.fn());

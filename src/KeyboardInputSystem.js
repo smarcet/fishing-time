@@ -4,6 +4,7 @@ class KeyboardInputSystem extends InputSystem {
   constructor(target = (typeof window !== 'undefined' ? window : null)) {
     super(target);
     this._keys = [];
+    this._spaceHeld = false;
     this._handleKeyDown = (event) => this._onKeyDown(event);
     this._handleKeyUp = (event) => this._onKeyUp(event);
   }
@@ -29,6 +30,15 @@ class KeyboardInputSystem extends InputSystem {
     if (!this._enabled) this._keys = [];
   }
 
+  // Drop held arrows and end a held reel (its keyup will never arrive).
+  releaseAll() {
+    this._keys = [];
+    if (this._spaceHeld) {
+      this._spaceHeld = false;
+      this._dispatch(EVENT_REEL_STOP);
+    }
+  }
+
   hasKey(key) {
     return this._enabled && this._keys.indexOf(key) > -1;
   }
@@ -39,6 +49,7 @@ class KeyboardInputSystem extends InputSystem {
 
     if (event.key === KEY_SPACE) {
       if (event.repeat) return;
+      this._spaceHeld = true;
       this._dispatch(EVENT_CAST_REQUESTED);
       this._dispatch(EVENT_REEL_START);
       this._dispatch(EVENT_REEL_TAP);
@@ -55,6 +66,7 @@ class KeyboardInputSystem extends InputSystem {
     if (typeof event.preventDefault === 'function') event.preventDefault();
 
     if (event.key === KEY_SPACE) {
+      this._spaceHeld = false;
       this._dispatch(EVENT_REEL_STOP);
       return;
     }

@@ -245,3 +245,42 @@ describe('TouchInputSystem', () => {
     expect(input.hasKey(KEY_ARROW_LEFT)).toBe(false);
   });
 });
+
+describe('KeyboardInputSystem.releaseAll (CodeRabbit follow-up on #12)', () => {
+  function setup() {
+    const listeners = {};
+    const target = {
+      addEventListener: (t, f) => { listeners[t] = f; },
+      removeEventListener: jest.fn(),
+    };
+    const sys = new KeyboardInputSystem(target);
+    sys.attach();
+    const dispatched = [];
+    sys._dispatch = (type) => dispatched.push(type);
+    return { sys, listeners, dispatched };
+  }
+
+  test('drops held arrows whose keyup will never arrive', () => {
+    const { sys, listeners } = setup();
+    listeners.keydown({ key: KEY_ARROW_RIGHT, preventDefault: jest.fn() });
+    expect(sys.hasKey(KEY_ARROW_RIGHT)).toBe(true);
+    sys.releaseAll();
+    expect(sys.hasKey(KEY_ARROW_RIGHT)).toBe(false);
+  });
+
+  test('ends a held reel with EVENT_REEL_STOP, once', () => {
+    const { sys, listeners, dispatched } = setup();
+    listeners.keydown({ key: KEY_SPACE, preventDefault: jest.fn() });
+    sys.releaseAll();
+    sys.releaseAll();
+    expect(dispatched.filter(t => t === EVENT_REEL_STOP)).toHaveLength(1);
+  });
+
+  test('nothing to stop when Space is not held; base InputSystem is a no-op', () => {
+    const { sys, dispatched } = setup();
+    sys.releaseAll();
+    expect(dispatched).toHaveLength(0);
+    expect(() => new InputSystem().releaseAll()).not.toThrow();
+  });
+});
+

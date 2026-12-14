@@ -4,7 +4,7 @@ const { ScoreSystem, HelmMeter, TelescopePowerUp } = require('../index.js');
 const { TuningPanel, TUNING_FIELDS, TUNING_STORAGE_KEY } = require('../src/TuningPanel');
 const {
   TUNING, TUNING_DEFAULTS, GAME_NEEDED_SCORE, COMBO_CATCHES_PER_LEVEL, COMBO_MAX_MULTIPLIER,
-  HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, HOOK_STRUGGLE_REEL_POWER, TELESCOPE_DURATION_FRAMES,
+  HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, HOOK_STRUGGLE_REEL_POWER, TELESCOPE_DURATION_FRAMES, ROUND_DURATION_SECONDS,
 } = require('../src/constants');
 
 function memoryStorage(initial = {}) {
@@ -23,7 +23,7 @@ describe('TUNING defaults (ADR-0053)', () => {
   test('mirror the constants exactly', () => {
     expect(TUNING_DEFAULTS).toEqual({
       goalScore: GAME_NEEDED_SCORE,
-      roundSeconds: 120,
+      roundSeconds: ROUND_DURATION_SECONDS,
       comboPerLevel: COMBO_CATCHES_PER_LEVEL,
       comboMax: COMBO_MAX_MULTIPLIER,
       helmSlots: HELM_SLOTS,
@@ -90,7 +90,8 @@ describe('TuningPanel helpers', () => {
     expect(code).toContain('// src/constants.js');
     expect(code).toContain('const GAME_NEEDED_SCORE = 2500;');
     expect(code).toContain('const TELESCOPE_DURATION_FRAMES = 720;');
-    expect(code).toContain('// src/TimerSystem.js\nconst TS_INITIAL_SECONDS = 90;');
+    expect(code).toContain('const ROUND_DURATION_SECONDS = 90;');
+    expect(code).not.toContain('TimerSystem');
     expect(code).not.toContain('COMBO');
   });
 });
@@ -122,5 +123,42 @@ describe('gameplay reads TUNING at use time', () => {
     t.activate();
     expect(t._frames).toBe(180);
     t.destroy();
+  });
+});
+
+describe('CodeRabbit follow-ups on #12', () => {
+  test('round length has one source: TimerSystem default and TUNING both use ROUND_DURATION_SECONDS', () => {
+    const { TimerSystem } = require('../index.js');
+    const ts = new TimerSystem({}, new Size(720, 1280));
+    expect(ts._initialMs).toBe(ROUND_DURATION_SECONDS * 1000);
+    expect(TUNING_DEFAULTS.roundSeconds).toBe(ROUND_DURATION_SECONDS);
+    const field = TUNING_FIELDS.find(f => f.key === 'roundSeconds');
+    expect(field.code).toContain('ROUND_DURATION_SECONDS');
+    expect(field.file).toBe('src/constants.js');
+    ts.destroy();
+  });
+
+  test('restart is refused while canRestart() says no (portrait block)', () => {
+    const onRestart = jest.fn();
+    let paused = true;
+    const panel = new TuningPanel({ onRestart, canRestart: () => !paused });
+    expect(panel.restart()).toBe(false);
+    expect(onRestart).not.toHaveBeenCalled();
+    paused = false;
+    expect(panel.restart()).toBe(true);
+    expect(onRestart).toHaveBeenCalledTimes(1);
+  });
+
+  test('focus entering the panel releases held game input', () => {
+    const listeners = {};
+    const el = () => ({
+      appendChild: jest.fn(), addEventListener: jest.fn((t, f) => { (listeners[t] = listeners[t] || []).push(f); }),
+      classList: { toggle: jest.fn() }, set textContent(v) {}, style: {},
+    });
+    const doc = { createElement: () => el(), body: { appendChild: jest.fn() } };
+    const onFocus = jest.fn();
+    new TuningPanel({ document: doc, onFocus }).mount();
+    (listeners.focusin || []).forEach(f => f());
+    expect(onFocus).toHaveBeenCalled();
   });
 });

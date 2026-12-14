@@ -35,6 +35,20 @@ opening a PR and waiting for a preview. That loop is too slow for balancing by f
 - Key events inside the panel stop propagating, so typing arrows or Space in a field
   doesn't steer the boat or cast.
 
+## Review follow-ups (CodeRabbit on #12)
+
+- **One source for the round length:** `ROUND_DURATION_SECONDS` in `constants.js`.
+  `TimerSystem`'s default and `TUNING_DEFAULTS.roundSeconds` both read it, and
+  "Copy as code" emits that constant. Before, it emitted `TS_INITIAL_SECONDS`, which
+  `Game` bypassed, so pasting a tuned value did nothing.
+- **Restart respects the portrait block:** the panel sits above the rotate overlay,
+  and `Game.reset()` clears the pause. The panel now asks `canRestart()` (not paused)
+  first, which is the same rule as the restart button.
+- **No stuck keys:** a key released while focus is in the panel never reaches
+  `KeyboardInputSystem`. On `focusin` the panel calls `inputSystem.releaseAll()`,
+  which drops held arrows and ends a held reel with `EVENT_REEL_STOP`. Reproduced in
+  Chromium: without the fix the boat drifted 98 px after releasing →; with it, 0 px.
+
 ## Verification
 
 In Chromium: with the round length set to 60 and "Restart round", the timer started
