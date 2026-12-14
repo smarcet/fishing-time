@@ -15,6 +15,8 @@ const HUD_FILL_COLOR   = 'white';
 const HUD_MARGIN_RIGHT = 20;
 const HUD_SCORE_Y      = 40;
 const HUD_BEST_Y       = 85;
+const HUD_COMBO_Y      = 130;
+const HUD_COMBO_COLOR  = '#ffd700';
 
 const ANIM_COLOR_POSITIVE   = '#00dd55';
 const ANIM_COLOR_NEGATIVE   = '#ff2244';
@@ -31,18 +33,30 @@ class ScoreSystem {
   constructor() {
     const hasStorage = typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function' && typeof localStorage.setItem === 'function';
     this._score = 0;
+    this._streak = 0;  // consecutive positive catches (ADR-0044)
     this._highScore = hasStorage ? (parseInt(localStorage.getItem(LS_KEY_HIGH_SCORE)) || 0) : 0;
     this._animations = [];
     this._scale = 1;
 
     this._handleCapture = (e) => {
-      const pts = SCORE_MAP[e.detail.enemyType];
-      if (pts !== undefined) {
+      const base = SCORE_MAP[e.detail.enemyType];
+      if (base !== undefined) {
+        let pts = base;
+        let text;
+        if (base > 0) {
+          this._streak++;
+          const mult = this.getMultiplier();
+          pts = base * mult;
+          text = mult > 1 ? `+${pts} x${mult}` : `+${pts}`;
+        } else {
+          this._streak = 0;
+          text = `${pts}`;
+        }
         this._score += pts;
         if (pts > 0 && this._score > this._highScore) this._highScore = this._score;
         this._persist();
         this._animations.push({
-          text: pts > 0 ? `+${pts}` : `${pts}`,
+          text,
           x: e.detail.x ?? 0,
           y: e.detail.y ?? 0,
           alpha: ANIM_ALPHA_INITIAL,
@@ -55,6 +69,9 @@ class ScoreSystem {
     };
     this._handleEscape = (e) => {
       const pts = SCORE_MAP[e.detail.enemyType];
+      // Any escape breaks the combo -- including trap fish (Barracuda, JellyFish):
+      // hooking them was the mistake, so letting them go must not be a free pass.
+      if (pts !== undefined) this._streak = 0;
       if (pts !== undefined && pts > 0) {
         this._score -= Math.floor(pts / ESCAPE_PENALTY_DIVISOR);
         this._persist();
@@ -111,6 +128,21 @@ class ScoreSystem {
 
   getScore() { return this._score; }
 
+  getStreak() { return this._streak; }
+
+  // Multiplier applied to the *current* catch: streak 1-3 -> x1, 4-6 -> x2, ...
+  getMultiplier() {
+    if (this._streak <= 0) return 1;
+    const level = 1 + Math.floor((this._streak - 1) / COMBO_CATCHES_PER_LEVEL);
+    return Math.min(COMBO_MAX_MULTIPLIER, level);
+  }
+
+  // Multiplier the *next* positive catch would get; shown in the HUD.
+  getNextMultiplier() {
+    const level = 1 + Math.floor(this._streak / COMBO_CATCHES_PER_LEVEL);
+    return Math.min(COMBO_MAX_MULTIPLIER, level);
+  }
+
   setScale(scale) {
     this._scale = Number.isFinite(scale) && scale > 0 ? scale : 1;
   }
@@ -133,6 +165,13 @@ class ScoreSystem {
     ctx.fillStyle = HUD_FILL_COLOR;
     ctx.strokeText(`Best: ${this._highScore}`, x, bestY);
     ctx.fillText(`Best: ${this._highScore}`, x, bestY);
+    const nextMult = this.getNextMultiplier();
+    if (nextMult > 1) {
+      const comboText = `Combo x${nextMult}`;
+      ctx.fillStyle = HUD_COMBO_COLOR;
+      ctx.strokeText(comboText, x, HUD_COMBO_Y * scale);
+      ctx.fillText(comboText, x, HUD_COMBO_Y * scale);
+    }
     ctx.textAlign = 'left';
     ctx.lineWidth = Math.max(1, ANIM_LINE_WIDTH * scale);
     for (const a of this._animations) {
