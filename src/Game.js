@@ -70,6 +70,8 @@ class Game extends GameObject{
     this._bossAnnouncement = new BossAnnouncement();
     this._helmMeter = new HelmMeter();
     this._coinBurst = new CoinBurst();
+    this._messageBottleReward = new MessageBottleReward();
+    this._telescope = new TelescopePowerUp();
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size);
     this._gameResult = null;
@@ -87,6 +89,8 @@ class Game extends GameObject{
     if (this._bossAnnouncement && this._bossAnnouncement.destroy) this._bossAnnouncement.destroy();
     if (this._helmMeter && this._helmMeter.destroy) this._helmMeter.destroy();
     if (this._coinBurst && this._coinBurst.destroy) this._coinBurst.destroy();
+    if (this._messageBottleReward && this._messageBottleReward.destroy) this._messageBottleReward.destroy();
+    if (this._telescope && this._telescope.destroy) this._telescope.destroy();
   }
 
   reset() {
@@ -145,6 +149,7 @@ class Game extends GameObject{
     }
     if (this._bossAnnouncement) this._bossAnnouncement.update();
     if (this._coinBurst) this._coinBurst.update();
+    if (this._telescope) this._telescope.update();
     if (this._helmMeter) {
       if (this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
         const pos = this._player.getPosition();
@@ -207,6 +212,7 @@ class Game extends GameObject{
     this._enemies.forEach(e => e.draw());
     if (this._fishValueLabels) this._fishValueLabels.draw(this._ctx, this._enemies);
     this._bubbles.forEach(e => e.draw());
+    if (this._telescope && this._player) this._telescope.drawGuide(this._ctx, this._player.getHook(), this._enemies);
     if (this._coinBurst) this._coinBurst.draw(this._ctx);
     if (this._bossAnnouncement) {
       this._bossAnnouncement.drawWorldOverlay(this._ctx, this._size.getWidth(), this._size.getHeight());
@@ -214,6 +220,7 @@ class Game extends GameObject{
     this._ctx.restore();
     this._scoreSystem.draw(this._ctx, this._size.getWidth());
     if (this._helmMeter) this._helmMeter.draw(this._ctx, this._size.getWidth());
+    if (this._telescope) this._telescope.drawHud(this._ctx);
     this._reelPowerBar.draw(this._ctx);
     this._timerSystem.draw();
     if (this._bossAnnouncement && this._gameResult === null) {
@@ -328,6 +335,9 @@ class Game extends GameObject{
     }
     if (this._helmMeter && typeof this._helmMeter.setScale === 'function') {
       this._helmMeter.setScale(hudScale);
+    }
+    if (this._telescope && typeof this._telescope.setScale === 'function') {
+      this._telescope.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1, hudScale);
     }
     if (this._coinBurst && typeof this._coinBurst.setScale === 'function') {
       this._coinBurst.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1);

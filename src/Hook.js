@@ -67,15 +67,20 @@ class Hook extends GameObject {
   }
 
   _pivot() {
+    return this._pivotFor(this._player._state === PLAYER_STATE_CAST);
+  }
+
+  // Rod-tip position for the idle pose or the cast pose (the rod tip moves
+  // when the fisherman switches to the cast animation).
+  _pivotFor(casting) {
     const pos = this._player.getPosition();
     const w = this._player.getSize().getWidth();
-    const casting = this._player._state === PLAYER_STATE_CAST;
     const displayScale = typeof this._player.getDisplayScale === 'function'
       ? this._player.getDisplayScale()
       : 1;
     const xOffset = (casting ? HOOK_CAST_PIVOT_X_OFFSET : HOOK_PIVOT_X_OFFSET) * displayScale;
     const yFactor = casting ? HOOK_CAST_PIVOT_Y_FACTOR : HOOK_PIVOT_Y_FACTOR;
-    const flipped = this._player._state === PLAYER_STATE_MOVING_L;
+    const flipped = !casting && this._player._state === PLAYER_STATE_MOVING_L;
     const px = flipped
       ? pos.getX() + w - xOffset
       : pos.getX() + xOffset;
@@ -103,6 +108,23 @@ class Hook extends GameObject {
 
   getPivotPoint() {
     return this._pivot();
+  }
+
+  // Where a cast fired *right now* would travel (telescope aim guide, ADR-0050):
+  // from the cast-pose rod tip, along the current swing angle, down to the
+  // depth limit. Null unless the hook is idle (i.e. a cast is possible).
+  getAimLine() {
+    if (this._status !== HOOK_STATUS_IDLE) return null;
+    const start = this._pivotFor(true);
+    const gameHeight = this._player._game.getSize().getHeight();
+    const maxY = gameHeight * HOOK_MAX_DEPTH_FACTOR;
+    const a = this._angle;
+    const len = Math.max(0, (maxY - start.getY()) / Math.cos(a));
+    return {
+      start,
+      end: new Point(start.getX() + len * Math.sin(a), start.getY() + len * Math.cos(a)),
+      angle: a,
+    };
   }
 
   getLandingTarget() {

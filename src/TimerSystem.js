@@ -28,9 +28,15 @@ class TimerSystem extends GameObject {
       const d = (e && e.detail) || {};
       this.addBonus(d.seconds ?? HELM_BONUS_SECONDS, d.x, d.y);
     };
+    // Generic time prize (message bottle, ADR-0049)
+    this._handleBonusTime = (e) => {
+      const d = (e && e.detail) || {};
+      if (Number.isFinite(d.seconds) && d.seconds > 0) this.addBonus(d.seconds, d.x, d.y);
+    };
     if (typeof document !== 'undefined') {
       document.addEventListener(EVENT_ENEMY_CAPTURED, this._handleTimeBonus);
       document.addEventListener(EVENT_HELM_COMPLETED, this._handleHelmCompleted);
+      document.addEventListener(EVENT_BONUS_TIME, this._handleBonusTime);
     }
   }
 
@@ -53,6 +59,7 @@ class TimerSystem extends GameObject {
     if (typeof document !== 'undefined') {
       document.removeEventListener(EVENT_ENEMY_CAPTURED, this._handleTimeBonus);
       document.removeEventListener(EVENT_HELM_COMPLETED, this._handleHelmCompleted);
+      document.removeEventListener(EVENT_BONUS_TIME, this._handleBonusTime);
     }
   }
 
