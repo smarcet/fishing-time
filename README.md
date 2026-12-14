@@ -155,6 +155,12 @@ npm test              # run all 47 test suites (540 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
+## Deploy and PR Previews
+
+- **Live site:** every push to `main` publishes the game to the root of the `gh-pages` branch (`.github/workflows/pages.yml`).
+- **PR previews:** every PR from this repo is published to `pr-preview/pr-<number>/` on the same branch, and a bot comments the link on the PR (`.github/workflows/pr-preview.yml`). The preview updates on each push and is removed when the PR is closed or merged.
+- **One-time setup:** Settings → Pages → Source: *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`.
+
 ## Architecture
 
 ```
