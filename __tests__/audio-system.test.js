@@ -60,7 +60,7 @@ describe('AudioSystem SFX mapping', () => {
 });
 
 describe('AudioSystem destroy', () => {
-  test('destroy removes all 5 listeners from document', () => {
+  test('destroy removes all 6 listeners from document', () => {
     const savedDoc = global.document;
     global.document = {
       addEventListener: jest.fn(),
@@ -69,7 +69,30 @@ describe('AudioSystem destroy', () => {
     };
     const sys = new AudioSystem();
     sys.destroy();
-    expect(global.document.removeEventListener).toHaveBeenCalledTimes(5);
+    expect(global.document.removeEventListener).toHaveBeenCalledTimes(6);
     global.document = savedDoc;
+  });
+});
+
+describe('AudioSystem boss sting (ADR-0046)', () => {
+  test('plays rare-fish.mp3 when a boss appears', () => {
+    const savedDoc = global.document;
+    const savedAudio = global.Audio;
+    const listeners = {};
+    global.document = {
+      addEventListener: jest.fn((t, fn) => { listeners[t] = fn; }),
+      removeEventListener: jest.fn(),
+    };
+    const played = [];
+    global.Audio = jest.fn(src => ({ play: () => { played.push(src); return Promise.resolve(); }, pause: jest.fn() }));
+    try {
+      const sys = new AudioSystem();
+      listeners[EVENT_BOSS_APPEARED]({ detail: { enemyType: 'Lobster' } });
+      expect(played).toEqual(['sfx/rare-fish.mp3']);
+      sys.destroy();
+    } finally {
+      global.document = savedDoc;
+      global.Audio = savedAudio;
+    }
   });
 });

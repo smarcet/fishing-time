@@ -96,6 +96,7 @@ const EVENT_REEL_TAP           = 'reelTap';
 const EVENT_REEL_START         = 'reelStart';
 const EVENT_REEL_STOP          = 'reelStop';
 const EVENT_TIME_BONUS         = 'timeBonus';
+const EVENT_BOSS_APPEARED      = 'bossAppeared';
 const TOUCH_REEL_STOP_DELAY_MS = 80;
 const TOUCH_DUPLICATE_TAP_GUARD_MS = 30;
 
@@ -732,6 +733,15 @@ const FISH_SCORE_MAP = Object.freeze(
   }, {})
 );
 
+// Boss entrance (ADR-0046): spawning one of these species triggers a dimmed-water
+// spotlight, a banner and the rare-fish sting. Frames at 60 fps.
+const BOSS_ENEMY_TYPES           = Object.freeze([ENEMY_TYPE_LOBSTER]);
+const BOSS_ANNOUNCE_FRAMES       = 180; // total length (3 s) - TUNE
+const BOSS_ANNOUNCE_FADE_IN      = 20;  // TUNE
+const BOSS_ANNOUNCE_FADE_OUT     = 40;  // TUNE
+const BOSS_ANNOUNCE_DIM_ALPHA    = 0.45; // darkness outside the spotlight - TUNE
+const BOSS_ANNOUNCE_TITLE        = 'THE KING LOBSTER APPROACHES';
+
 const ENEMY_ESCAPE_SPEED_MULTIPLIER = 3;  // sprint speed after breaking free - TUNE
 
 // Enemy / capture status string constants
@@ -870,9 +880,11 @@ if (typeof module !== 'undefined' && module.exports) {
     BUBBLE_RING_COUNT, BUBBLE_RING_STAGGER,
     EVENT_ENEMY_CAPTURED, EVENT_ENEMY_ESCAPED, EVENT_ENEMY_EVADED,
     EVENT_ENEMY_HOOKED, EVENT_ROD_CASTED, EVENT_REEL_RETRIEVING, EVENT_HOOK_IDLE, EVENT_REEL_POWER_CHANGED, EVENT_TIMER_TIMEUP,
-    EVENT_CAST_REQUESTED, EVENT_REEL_TAP, EVENT_REEL_START, EVENT_REEL_STOP, EVENT_TIME_BONUS,
+    EVENT_CAST_REQUESTED, EVENT_REEL_TAP, EVENT_REEL_START, EVENT_REEL_STOP, EVENT_TIME_BONUS, EVENT_BOSS_APPEARED,
     TOUCH_REEL_STOP_DELAY_MS, TOUCH_DUPLICATE_TAP_GUARD_MS,
     GAME_NEEDED_SCORE,
     COMBO_CATCHES_PER_LEVEL, COMBO_MAX_MULTIPLIER, IMPACT_TIERS,
+    BOSS_ENEMY_TYPES, BOSS_ANNOUNCE_FRAMES, BOSS_ANNOUNCE_FADE_IN, BOSS_ANNOUNCE_FADE_OUT,
+    BOSS_ANNOUNCE_DIM_ALPHA, BOSS_ANNOUNCE_TITLE,
   };
 }
