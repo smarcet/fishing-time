@@ -36,7 +36,7 @@ Each fish shows its value above it while it swims (see ADR-0043).
 
 **Combos:** consecutive positive catches raise a score multiplier: catches 4–6 of a streak score x2 and 7+ score x3. Catching trash or a hazard, or letting a fish escape, resets the streak. Penalties are never multiplied (see ADR-0044).
 
-**Big catches** (300+ base points) briefly freeze the action and shake the screen, and the Lobster hits hardest. The shake is disabled when the OS asks for reduced motion (see ADR-0045).
+**Valuable catches** (100+ base points) land with a shower of coins, more for bigger fish (see ADR-0048). **Big catches** (300+ base points) also briefly freeze the action and shake the screen, and the Lobster hits hardest. The shake is disabled when the OS asks for reduced motion (see ADR-0045).
 
 **The King Lobster** is the biggest creature in the sea and gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046).
 
@@ -159,7 +159,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 51 test suites (598 tests)
+npm test              # run all 52 test suites (606 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 

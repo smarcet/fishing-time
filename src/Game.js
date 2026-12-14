@@ -69,6 +69,7 @@ class Game extends GameObject{
     this._impactFeedback = new ImpactFeedback();
     this._bossAnnouncement = new BossAnnouncement();
     this._helmMeter = new HelmMeter();
+    this._coinBurst = new CoinBurst();
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size);
     this._gameResult = null;
@@ -85,6 +86,7 @@ class Game extends GameObject{
     if (this._impactFeedback && this._impactFeedback.destroy) this._impactFeedback.destroy();
     if (this._bossAnnouncement && this._bossAnnouncement.destroy) this._bossAnnouncement.destroy();
     if (this._helmMeter && this._helmMeter.destroy) this._helmMeter.destroy();
+    if (this._coinBurst && this._coinBurst.destroy) this._coinBurst.destroy();
   }
 
   reset() {
@@ -142,6 +144,7 @@ class Game extends GameObject{
       this._announceBosses(spawnedEnemies);
     }
     if (this._bossAnnouncement) this._bossAnnouncement.update();
+    if (this._coinBurst) this._coinBurst.update();
     if (this._helmMeter) {
       if (this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
         const pos = this._player.getPosition();
@@ -204,6 +207,7 @@ class Game extends GameObject{
     this._enemies.forEach(e => e.draw());
     if (this._fishValueLabels) this._fishValueLabels.draw(this._ctx, this._enemies);
     this._bubbles.forEach(e => e.draw());
+    if (this._coinBurst) this._coinBurst.draw(this._ctx);
     if (this._bossAnnouncement) {
       this._bossAnnouncement.drawWorldOverlay(this._ctx, this._size.getWidth(), this._size.getHeight());
     }
@@ -324,6 +328,9 @@ class Game extends GameObject{
     }
     if (this._helmMeter && typeof this._helmMeter.setScale === 'function') {
       this._helmMeter.setScale(hudScale);
+    }
+    if (this._coinBurst && typeof this._coinBurst.setScale === 'function') {
+      this._coinBurst.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1);
     }
   }
 
