@@ -99,6 +99,12 @@ const EVENT_TIME_BONUS         = 'timeBonus';
 const TOUCH_REEL_STOP_DELAY_MS = 80;
 const TOUCH_DUPLICATE_TAP_GUARD_MS = 30;
 
+// Combo multiplier (ADR-0044): consecutive positive catches raise the multiplier
+// one level every COMBO_CATCHES_PER_LEVEL catches, capped at COMBO_MAX_MULTIPLIER.
+// Trash, hazards and escapes reset the streak.
+const COMBO_CATCHES_PER_LEVEL = 3; // TUNE
+const COMBO_MAX_MULTIPLIER    = 3; // TUNE
+
 const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-0043)
 
 // Hook status string constants
@@ -860,5 +866,6 @@ if (typeof module !== 'undefined' && module.exports) {
     EVENT_CAST_REQUESTED, EVENT_REEL_TAP, EVENT_REEL_START, EVENT_REEL_STOP, EVENT_TIME_BONUS,
     TOUCH_REEL_STOP_DELAY_MS, TOUCH_DUPLICATE_TAP_GUARD_MS,
     GAME_NEEDED_SCORE,
+    COMBO_CATCHES_PER_LEVEL, COMBO_MAX_MULTIPLIER,
   };
 }
