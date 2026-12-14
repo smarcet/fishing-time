@@ -40,7 +40,9 @@ class ScoreSystem {
 
     this._handleCapture = (e) => {
       const base = SCORE_MAP[e.detail.enemyType];
-      if (base !== undefined) {
+      // 0-point pickups (message bottle, ADR-0049) are neutral: no score, no
+      // popup, and they neither extend nor break the combo.
+      if (base !== undefined && base !== 0) {
         let pts = base;
         let text;
         if (base > 0) {
@@ -92,6 +94,26 @@ class ScoreSystem {
       const pts = SCORE_MAP[e.detail.enemyType];
       if (pts !== undefined && pts > 0) { this._score -= Math.floor(pts / EVADE_PENALTY_DIVISOR); this._persist(); }
     };
+    // Flat bonus points (message bottle prize, ADR-0049): never multiplied,
+    // never touch the streak.
+    this._handleBonusPoints = (e) => {
+      const d = (e && e.detail) || {};
+      const pts = Number(d.points);
+      if (!Number.isFinite(pts) || pts === 0) return;
+      this._score += pts;
+      if (this._score > this._highScore) this._highScore = this._score;
+      this._persist();
+      this._animations.push({
+        text: d.label ? `${d.label} +${pts}` : `+${pts}`,
+        x: d.x ?? 0,
+        y: d.y ?? 0,
+        alpha: ANIM_ALPHA_INITIAL,
+        vy: ANIM_VY,
+        color: ANIM_COLOR_TIME_BONUS,
+        fontSize: ANIM_FONT_SIZE_START,
+        fontGrowth: ANIM_FONT_GROWTH,
+      });
+    };
     this._handleTimeBonus = (e) => {
       this._animations.push({
         text: `+${e.detail.seconds}s`,
@@ -109,6 +131,7 @@ class ScoreSystem {
       document.addEventListener(EVENT_ENEMY_ESCAPED, this._handleEscape);
       document.addEventListener(EVENT_ENEMY_EVADED, this._handleEvade);
       document.addEventListener(EVENT_TIME_BONUS, this._handleTimeBonus);
+      document.addEventListener(EVENT_BONUS_POINTS, this._handleBonusPoints);
     }
   }
 
@@ -194,6 +217,7 @@ class ScoreSystem {
       document.removeEventListener(EVENT_ENEMY_ESCAPED, this._handleEscape);
       document.removeEventListener(EVENT_ENEMY_EVADED, this._handleEvade);
       document.removeEventListener(EVENT_TIME_BONUS, this._handleTimeBonus);
+      document.removeEventListener(EVENT_BONUS_POINTS, this._handleBonusPoints);
     }
   }
 }
