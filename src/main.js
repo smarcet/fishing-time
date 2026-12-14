@@ -63,5 +63,8 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     game.destroy();
   });
   loop.start();
+  // Game is running: reveal the canvas and fade the loading screen (ADR-0051).
+  if (window.__loadingScreen) window.__loadingScreen.finish(canvas);
+  else canvas.classList.add('is-ready');
 
 }); } // end if (typeof window !== 'undefined')
