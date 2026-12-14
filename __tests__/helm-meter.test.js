@@ -173,3 +173,68 @@ describe('HelmMeter minimum size', () => {
     expect(size / 2.5).toBeGreaterThanOrEqual(26 - 1e-9);
   });
 });
+
+describe('HelmMeter fades when the boat is close', () => {
+  const settle = (m) => { for (let i = 0; i < 120; i++) m.update(); };
+
+  test('fully opaque with the boat far away', () => {
+    const m = new HelmMeter({ image: null });
+    m.setOccluder({ x: 600, y: -10, w: 404, h: 315 });
+    settle(m);
+    expect(m.getAlpha()).toBe(1);
+  });
+
+  test('the starting boat position (x=100) does not trigger the fade', () => {
+    const m = new HelmMeter({ image: null });
+    m.setOccluder({ x: 100, y: -10, w: 404.75, h: 315.6 });
+    settle(m);
+    expect(m.getAlpha()).toBe(1);
+  });
+
+  test('fades to semi-transparent when the boat reaches the corner, and back', () => {
+    const m = new HelmMeter({ image: null });
+    m.setOccluder({ x: 0, y: -10, w: 404, h: 315 });
+    m.update();
+    expect(m.getAlpha()).toBeLessThan(1);
+    expect(m.getAlpha()).toBeGreaterThan(0.35);   // eases, no pop
+    settle(m);
+    expect(m.getAlpha()).toBeCloseTo(0.35);
+    m.setOccluder({ x: 700, y: -10, w: 404, h: 315 });
+    settle(m);
+    expect(m.getAlpha()).toBe(1);
+  });
+
+  test('the faded alpha is applied when drawing', () => {
+    const m = new HelmMeter({ image: {} });
+    m.setOccluder({ x: 0, y: -10, w: 404, h: 315 });
+    settle(m);
+    const ctx = mockCtx();
+    m.draw(ctx, 1280);
+    expect(ctx.globalAlpha).toBeCloseTo(0.35);
+  });
+
+  test('Game feeds the player box to the meter every frame', () => {
+    const { Game } = require('../src/Game');
+    const game = Object.create(Game.prototype);
+    game._size = new Size(720, 1280);
+    game._paused = false;
+    game._gameResult = null;
+    game._timerSystem = { update: jest.fn() };
+    game._scoreSystem = { update: jest.fn() };
+    game._reelPowerBar = { update: jest.fn() };
+    game._layers = [];
+    game._bubbles = [{ isLive: () => true, update: jest.fn(), getPosition: () => new Point(0, 600), startDying: jest.fn() }];
+    game._enemies = [];
+    game._fishSpawner = { update: jest.fn(() => []) };
+    game._helmMeter = { setOccluder: jest.fn(), update: jest.fn() };
+    game._player = {
+      update: jest.fn(),
+      getPosition: () => new Point(10, -10),
+      getSize: () => new Size(315, 404),
+      getHook: () => ({ isCasting: () => false }),
+    };
+    game.update(16);
+    expect(game._helmMeter.setOccluder).toHaveBeenCalledWith({ x: 10, y: -10, w: 404, h: 315 });
+    expect(game._helmMeter.update).toHaveBeenCalled();
+  });
+});

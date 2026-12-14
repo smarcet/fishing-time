@@ -32,6 +32,11 @@ New `HelmMeter`, event-driven like the other HUD systems:
   right, and scaled with `hudScale`. A first version stacked it under the score, which
   crowded the right side. Newly lit slots pop in, and the `+15s` popup appears to the
   right of the wheel.
+- **Fades near the boat:** the corner is shared with the boat. `Game` passes the
+  player's box to `HelmMeter.setOccluder()` every frame. When the boat comes within
+  12 px of the wheel, the wheel eases to 35% opacity, and it eases back once the boat
+  leaves. The player sprite box has ~12% transparent padding per side, which is inset
+  before the test, so the starting position (x = 100) does not trigger the fade.
 
 ## Alternatives Considered
 

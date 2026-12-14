@@ -14,6 +14,11 @@ const HELM_SLOT_RADIUS      = 9;
 const HELM_SLOT_DISTANCE    = 0.98; // fraction of the wheel radius
 const HELM_SPIN_FRAMES      = 45;   // celebration spin after completing
 const HELM_POP_FRAMES       = 14;   // pop-in of a freshly lit slot
+// Fade when the boat sails under the wheel (top-left corner is shared with it).
+const HELM_FADE_ALPHA        = 0.35; // opacity while the boat is close - TUNE
+const HELM_FADE_LERP         = 0.15; // per-frame approach to the target opacity
+const HELM_FADE_MARGIN       = 12;   // px around the wheel that counts as "close"
+const HELM_OCCLUDER_INSET_X  = 0.12; // player sprite box has ~12% transparent padding per side
 const HELM_SLOT_EMPTY       = 'rgba(20,20,30,0.75)';
 const HELM_SLOT_LIT         = '#fff6c2';
 const HELM_SLOT_GLOW        = '#ffd700';
@@ -33,6 +38,8 @@ class HelmMeter {
     this._popFrames = 0;
     this._scale = 1;
     this._lastAnchor = { x: 0, y: 0 };
+    this._alpha = 1;
+    this._occluded = false;
 
     this._handleCapture = (e) => this.onCapture(e && e.detail ? e.detail.enemyType : undefined);
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -45,6 +52,32 @@ class HelmMeter {
   }
 
   getFilled() { return this._filled; }
+  getAlpha() { return this._alpha; }
+
+  // Effective scale: the HUD scale, but never below the readable minimum.
+  _effectiveScale() {
+    return Math.max(this._scale, HELM_HUD_MIN_RADIUS / HELM_HUD_RADIUS);
+  }
+
+  // Screen-space box of the drawn wheel (handles included).
+  getBounds() {
+    const r = HELM_HUD_RADIUS * this._effectiveScale();
+    const size = r * 2.5;
+    return { x: HELM_HUD_MARGIN_LEFT * this._effectiveScale(), y: HELM_HUD_TOP * this._effectiveScale(), w: size, h: size };
+  }
+
+  // Game passes the player's box every frame. The sprite box has transparent
+  // padding on both sides, so it is inset before testing overlap.
+  setOccluder(box) {
+    if (!box) { this._occluded = false; return; }
+    const inset = box.w * HELM_OCCLUDER_INSET_X;
+    const ox = box.x + inset;
+    const ow = box.w - inset * 2;
+    const b = this.getBounds();
+    const m = HELM_FADE_MARGIN;
+    this._occluded = ox < b.x + b.w + m && ox + ow > b.x - m
+      && box.y < b.y + b.h + m && box.y + box.h > b.y - m;
+  }
   getCompletions() { return this._completions; }
 
   counts(enemyType) {
@@ -68,6 +101,9 @@ class HelmMeter {
   }
 
   update() {
+    const target = this._occluded ? HELM_FADE_ALPHA : 1;
+    this._alpha += (target - this._alpha) * HELM_FADE_LERP;
+    if (Math.abs(target - this._alpha) < 0.005) this._alpha = target;
     if (this._spinFrames > 0) this._spinFrames--;
     if (this._popFrames > 0) this._popFrames--;
   }
@@ -85,8 +121,7 @@ class HelmMeter {
   // canvasWidth is unused since the wheel moved to the left; kept so Game's call
   // matches ScoreSystem.draw(ctx, canvasWidth).
   draw(ctx, canvasWidth) {
-    // Effective scale: the HUD scale, but never below the readable minimum.
-    const s = Math.max(this._scale, HELM_HUD_MIN_RADIUS / HELM_HUD_RADIUS);
+    const s = this._effectiveScale();
     const r = HELM_HUD_RADIUS * s;
     // The sprite is drawn 1.25r around the centre (handles stick out past the rim).
     const cx = HELM_HUD_MARGIN_LEFT * s + r * 1.25;
@@ -98,6 +133,7 @@ class HelmMeter {
     const angle = spinning ? (1 - Math.pow(1 - t, 3)) * Math.PI * 2 : 0;
 
     ctx.save();
+    ctx.globalAlpha = this._alpha;
     ctx.translate(cx, cy);
     ctx.rotate(angle);
     if (spinning) {
