@@ -33,4 +33,29 @@ describe('main.css', () => {
     expect(css).toMatch(/\.touch-nav[^{]*\{[^}]*min-width\s*:\s*72px/s);
     expect(css).toMatch(/\.touch-nav\[hidden\][^{]*\{[^}]*display\s*:\s*none/s);
   });
+
+  test('every sprite <img> is hidden by one generic rule (ADR-0051)', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'main.css'), 'utf8');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    expect(css).toMatch(/body\s*>\s*img\s*\{[^}]*display\s*:\s*none/s);
+    // The rule only covers direct children of <body>: no <img> may live elsewhere.
+    const body = html.slice(html.indexOf('<body>'));
+    const imgs = body.match(/<img\b/g) || [];
+    expect(imgs.length).toBeGreaterThan(20);
+    const nested = body.match(/<(div|span|section|p)\b[^>]*>[^<]*<img\b/g);
+    expect(nested).toBeNull();
+  });
+
+  test('canvas is not a blue box and stays hidden until the game is ready', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'main.css'), 'utf8');
+    expect(css).not.toMatch(/#canvas1[^{]*\{[^}]*background\s*:\s*blue/s);
+    expect(css).toMatch(/#canvas1:not\(\.is-ready\)\s*\{[^}]*visibility\s*:\s*hidden/s);
+  });
+
+  test('loading screen is in the markup from the first paint', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    expect(html).toMatch(/id="loading-screen"/);
+    expect(html).toMatch(/Fishing Time!/);
+    expect(html).toMatch(/id="loading-text"[^>]*>Loading\.\.\./);
+  });
 });
