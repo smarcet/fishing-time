@@ -45,6 +45,7 @@ class ScoreSystem {
       if (base !== undefined && base !== 0) {
         let pts = base;
         let text;
+        const before = this.getNextMultiplier();
         if (base > 0) {
           this._streak++;
           const mult = this.getMultiplier();
@@ -57,6 +58,7 @@ class ScoreSystem {
         this._score += pts;
         if (pts > 0 && this._score > this._highScore) this._highScore = this._score;
         this._persist();
+        this._announceCombo(before);
         this._animations.push({
           text,
           x: e.detail.x ?? 0,
@@ -73,7 +75,11 @@ class ScoreSystem {
       const pts = SCORE_MAP[e.detail.enemyType];
       // Any escape breaks the combo -- including trap fish (Barracuda, JellyFish):
       // hooking them was the mistake, so letting them go must not be a free pass.
-      if (pts !== undefined) this._streak = 0;
+      if (pts !== undefined) {
+        const before = this.getNextMultiplier();
+        this._streak = 0;
+        this._announceCombo(before);
+      }
       if (pts !== undefined && pts > 0) {
         this._score -= Math.floor(pts / ESCAPE_PENALTY_DIVISOR);
         this._persist();
@@ -152,6 +158,14 @@ class ScoreSystem {
   getScore() { return this._score; }
 
   getStreak() { return this._streak; }
+
+  // Tell listeners (SoundFx) when the multiplier the next catch would get
+  // changes: a level up or a broken combo (ADR-0054).
+  _announceCombo(before) {
+    const after = this.getNextMultiplier();
+    if (after === before || typeof document === 'undefined' || !document.dispatchEvent) return;
+    document.dispatchEvent(new CustomEvent(EVENT_COMBO_CHANGED, { detail: { multiplier: after, previous: before } }));
+  }
 
   // Multiplier applied to the *current* catch: streak 1-3 -> x1, 4-6 -> x2, ...
   getMultiplier() {
