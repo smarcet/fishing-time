@@ -9,7 +9,7 @@ const TS_BG_COLOR   = 'white';
 const TS_ARC_COLOR  = 'red';
 const TS_GOLD       = '#ffd700';
 const TS_FONT       = 'bold 30px monospace';
-const TS_INITIAL_SECONDS = 120;
+const TS_INITIAL_SECONDS = typeof ROUND_DURATION_SECONDS !== 'undefined' ? ROUND_DURATION_SECONDS : 120;
 
 class TimerSystem extends GameObject {
   constructor(ctx, size, initialSeconds = TS_INITIAL_SECONDS) {

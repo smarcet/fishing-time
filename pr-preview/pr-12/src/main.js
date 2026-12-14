@@ -54,6 +54,8 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
       document,
       storage: window.localStorage,
       onRestart: () => { restartButton.hidden = true; game.reset(); },
+      canRestart: () => !game.isPaused(),          // same rule as the restart button
+      onFocus: () => inputSystem.releaseAll(),
     }).mount();
   }
   restartButton.addEventListener('click', handleRestart);

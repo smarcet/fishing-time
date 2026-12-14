@@ -9,7 +9,7 @@ const TUNING_STORAGE_KEY = 'fishingTime_tuning';
 // key -> how to edit it and where it lives in the code.
 const TUNING_FIELDS = Object.freeze([
   { key: 'goalScore',        label: 'Goal score',              min: 200, max: 10000, step: 100, when: 'live',    code: 'const GAME_NEEDED_SCORE = {v};',            file: 'src/constants.js' },
-  { key: 'roundSeconds',     label: 'Round length (s)',        min: 30,  max: 300,   step: 5,   when: 'restart', code: 'const TS_INITIAL_SECONDS = {v};',           file: 'src/TimerSystem.js' },
+  { key: 'roundSeconds',     label: 'Round length (s)',        min: 30,  max: 300,   step: 5,   when: 'restart', code: 'const ROUND_DURATION_SECONDS = {v};',       file: 'src/constants.js' },
   { key: 'comboPerLevel',    label: 'Combo: catches per level',min: 1,   max: 10,    step: 1,   when: 'live',    code: 'const COMBO_CATCHES_PER_LEVEL = {v};',      file: 'src/constants.js' },
   { key: 'comboMax',         label: 'Combo: max multiplier',   min: 1,   max: 10,    step: 1,   when: 'live',    code: 'const COMBO_MAX_MULTIPLIER    = {v};',      file: 'src/constants.js' },
   { key: 'helmSlots',        label: 'Helm: slots',             min: 1,   max: 8,     step: 1,   when: 'restart', code: 'const HELM_SLOTS          = {v};',         file: 'src/constants.js' },
@@ -67,10 +67,15 @@ class TuningPanel {
     return files.map(file => `// ${file}\n${byFile[file].join('\n')}`).join('\n\n');
   }
 
-  constructor({ document: doc, storage, onRestart } = {}) {
+  constructor({ document: doc, storage, onRestart, canRestart, onFocus } = {}) {
     this._doc = doc || (typeof document !== 'undefined' ? document : null);
     this._storage = storage || null;
     this._onRestart = onRestart || (() => {});
+    // e.g. refuse while the mobile portrait block is up: reset() would unpause it.
+    this._canRestart = canRestart || (() => true);
+    // Keys released while focus is in the panel never reach the game, so let
+    // the game drop held input when focus enters the panel.
+    this._onFocus = onFocus || (() => {});
     this._inputs = {};
     this._root = null;
   }
@@ -84,6 +89,7 @@ class TuningPanel {
     // Typing in the panel must not steer the boat or cast.
     root.addEventListener('keydown', e => e.stopPropagation());
     root.addEventListener('keyup', e => e.stopPropagation());
+    root.addEventListener('focusin', () => this._onFocus());
 
     const header = d.createElement('button');
     header.type = 'button';
@@ -126,7 +132,7 @@ class TuningPanel {
       b.type = 'button'; b.textContent = text; b.addEventListener('click', fn);
       actions.appendChild(b); return b;
     };
-    btn('Restart round', () => this._onRestart());
+    btn('Restart round', () => this.restart());
     btn('Copy as code', () => this.copy());
     btn('Defaults', () => { TuningPanel.reset(this._storage); this.refresh(); });
     body.appendChild(actions);
@@ -140,6 +146,15 @@ class TuningPanel {
     d.body.appendChild(root);
     this._root = root;
     return this;
+  }
+
+  restart() {
+    if (!this._canRestart()) {
+      if (this._status) this._status.textContent = 'Rotate to landscape to restart.';
+      return false;
+    }
+    this._onRestart();
+    return true;
   }
 
   refresh() {
