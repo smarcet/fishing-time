@@ -5,6 +5,7 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 ## Gameplay
 
 - **Move:** Arrow Left / Arrow Right (keyboard) or tap the on-screen left/right zones (mobile)
+- **Start:** tap or press Space on the title screen. Leaving the tab pauses the round (see ADR-0052).
 - **Cast / Reel:** Space bar (keyboard) or the reel button (mobile)
 - **Win:** reach 2000 points before time expires
 - **Lose:** timer hits zero below 2000 points
@@ -161,7 +162,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 55 test suites (637 tests)
+npm test              # run all 56 test suites (649 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 

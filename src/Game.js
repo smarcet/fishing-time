@@ -23,7 +23,11 @@ class Game extends GameObject{
   constructor(ctx, size, options = {}) {
     super(ctx, size);
     this._profile = options.profile || GAMEPLAY_PROFILE_DESKTOP;
-    this._paused = false;
+    this._paused = false;           // MobileSystem: portrait block
+    // ADR-0052: two more gates, independent of the orientation pause so a
+    // rotation can never start or resume the round behind the title screen.
+    this._waitingToStart = options.waitForStart === true;
+    this._suspended = false;        // tab hidden -> "Paused" screen
     const w = this._size.getWidth();
     const h = this._size.getHeight();
     this._layers = [
@@ -122,7 +126,11 @@ class Game extends GameObject{
 
   update(dt = 0){
     super.update();
-    if (this._paused) return;
+    if (this._paused || this._waitingToStart || this._suspended) return;
+    if (this._clearInputOnNextUpdate) {
+      this._clearInputOnNextUpdate = false;
+      this._clearPendingInput();
+    }
     if (this._impactFeedback) {
       this._impactFeedback.update();
       // Hit-stop: freeze the whole world (timer included) for a few frames.
@@ -293,6 +301,44 @@ class Game extends GameObject{
     this._paused = paused === true;
   }
 
+  // Title screen dismissed (ADR-0052). Drops any cast/reel input that arrived
+  // while waiting (the Space that started the game must not also cast).
+  start() {
+    this._waitingToStart = false;
+    this._clearPendingInput();
+    // Belt and braces: input handlers may still run after start() for the same
+    // key/tap, so drop pending input once more on the first live frame.
+    this._clearInputOnNextUpdate = true;
+  }
+
+  isWaitingToStart() {
+    return this._waitingToStart;
+  }
+
+  setSuspended(suspended) {
+    this._suspended = suspended === true;
+    if (!this._suspended) {
+      this._clearPendingInput();
+      this._clearInputOnNextUpdate = true;
+    }
+  }
+
+  isSuspended() {
+    return this._suspended;
+  }
+
+  isRoundOver() {
+    return this._gameResult !== null;
+  }
+
+  _clearPendingInput() {
+    const hook = this._player && typeof this._player.getHook === 'function' ? this._player.getHook() : null;
+    if (hook) {
+      hook._castRequested = false;
+      hook._reelTapCount = 0;
+    }
+  }
+
   isPaused() {
     return this._paused;
   }
@@ -395,6 +441,8 @@ class Game extends GameObject{
     return {
       profileName: this._profile ? this._profile.name : 'unknown',
       paused: this._paused === true,
+      waitingToStart: this._waitingToStart === true,
+      suspended: this._suspended === true,
       activeTraffic: this._enemies.length,
       activeLargeFish,
       activeTrafficTypes: this._enemies.map(enemy => enemy._trafficType).filter(Boolean),
