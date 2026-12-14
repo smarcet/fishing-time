@@ -2,7 +2,8 @@
 
 const SCORE_MAP = FISH_SCORE_MAP;
 
-const LS_KEY_HIGH_SCORE = 'fishingTime_highScore';
+// v2: score scale rebalanced in ADR-0043 -- old high scores are not comparable
+const LS_KEY_HIGH_SCORE = 'fishingTime_highScore_v2';
 
 const ESCAPE_PENALTY_DIVISOR = 2;
 const EVADE_PENALTY_DIVISOR  = 4;

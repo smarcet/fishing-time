@@ -117,7 +117,7 @@ describe('AnglerFlish species definition', () => {
       dieFrameY: 0,
       rarity: FISH_RARITY_EPIC,
       lanes: [FISH_LANE_BOTTOM],
-      score: 1000,
+      score: 400,
       spawnFrequency: ANGLER_FLISH_SPAWN_INTERVAL,
       maxActive: FISH_TRAFFIC_MAX_ACTIVE_ONE,
     }));

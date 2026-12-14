@@ -39,8 +39,8 @@ describe('ChestWithJewels class hierarchy', () => {
 });
 
 describe('ChestWithJewels score wiring', () => {
-  test('FISH_SCORE_MAP["ChestWithJewels"] === 10000', () => {
-    expect(FISH_SCORE_MAP['ChestWithJewels']).toBe(10000);
+  test('FISH_SCORE_MAP["ChestWithJewels"] === 600', () => {
+    expect(FISH_SCORE_MAP['ChestWithJewels']).toBe(600);
   });
 });
 

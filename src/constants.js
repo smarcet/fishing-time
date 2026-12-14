@@ -99,7 +99,7 @@ const EVENT_TIME_BONUS         = 'timeBonus';
 const TOUCH_REEL_STOP_DELAY_MS = 80;
 const TOUCH_DUPLICATE_TAP_GUARD_MS = 30;
 
-const GAME_NEEDED_SCORE = 500;
+const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-0043)
 
 // Hook status string constants
 const HOOK_STATUS_IDLE             = 'IDLE';
@@ -430,7 +430,7 @@ const FISH_DEFINITIONS = [
     dieFrameX: 0,   dieFrameY: 1,
     rarity: FISH_RARITY_UNCOMMON,
     lanes: [FISH_LANE_BOTTOM],
-    score: 1000,
+    score: 300,
     strength: 40,
     escapeRate: 2.2,
     speedMin: 3.0,
@@ -455,7 +455,7 @@ const FISH_DEFINITIONS = [
     dieFrameX: 0,    dieFrameY: 0,
     rarity:         FISH_RARITY_EPIC,
     lanes:          [FISH_LANE_BOTTOM],
-    score:          25000,
+    score:          1200,
     strength:       50,
     escapeRate:     2.8,
     speedMin:       3.0,
@@ -481,7 +481,7 @@ const FISH_DEFINITIONS = [
     dieFrameX: 0,    dieFrameY: 0,
     rarity:         FISH_RARITY_EPIC,
     lanes:          [FISH_LANE_BOTTOM],
-    score:          1000,
+    score:          400,
     strength:       40,
     escapeRate:     2.2,
     speedMin:       5.0,
@@ -673,7 +673,7 @@ const FISH_DEFINITIONS = [
     maxFrames: 1,
     rarity:         FISH_RARITY_EPIC,
     lanes:          [FISH_LANE_BOTTOM],
-    score:          10000,
+    score:          600,
     strength:       0,
     escapeRate:     0,
     speedMin:       3.75,
@@ -695,7 +695,7 @@ const FISH_DEFINITIONS = [
     dieFrameX: 0,    dieFrameY: 1,
     rarity: FISH_RARITY_RARE,
     lanes: [FISH_LANE_DEEP],
-    score: 250,
+    score: 50,
     strength: 2,
     escapeRate: 1.0,
     speedMin: 5.0,

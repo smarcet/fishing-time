@@ -65,6 +65,7 @@ class Game extends GameObject{
     this._enemies = [];
     this._bubbles = [];
     this._scoreSystem = new ScoreSystem();
+    this._fishValueLabels = new FishValueLabels();
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size);
     this._gameResult = null;
@@ -175,6 +176,7 @@ class Game extends GameObject{
 
     this._player.draw();
     this._enemies.forEach(e => e.draw());
+    if (this._fishValueLabels) this._fishValueLabels.draw(this._ctx, this._enemies);
     this._bubbles.forEach(e => e.draw());
     this._scoreSystem.draw(this._ctx, this._size.getWidth());
     this._reelPowerBar.draw(this._ctx);
@@ -253,6 +255,9 @@ class Game extends GameObject{
     }
     if (this._scoreSystem && typeof this._scoreSystem.setScale === 'function') {
       this._scoreSystem.setScale(hudScale);
+    }
+    if (this._fishValueLabels && typeof this._fishValueLabels.setScale === 'function') {
+      this._fishValueLabels.setScale(hudScale);
     }
   }
 
