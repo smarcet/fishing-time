@@ -26,9 +26,10 @@ const HELM_SLOT_GLOW        = '#ffd700';
 class HelmMeter {
   constructor(options = {}) {
     this._scoreMap = options.scoreMap || FISH_SCORE_MAP;
-    this._slots = options.slots || HELM_SLOTS;
-    this._minScore = options.minScore ?? HELM_MIN_SCORE;
-    this._bonusSeconds = options.bonusSeconds ?? HELM_BONUS_SECONDS;
+    // Read from TUNING (ADR-0053); a tuned change applies from the next round.
+    this._slots = options.slots || TUNING.helmSlots;
+    this._minScore = options.minScore ?? TUNING.helmMinScore;
+    this._bonusSeconds = options.bonusSeconds ?? TUNING.helmBonusSeconds;
     this._image = options.image !== undefined
       ? options.image
       : (typeof document !== 'undefined' && document.getElementById ? document.getElementById('helm_sprite') : null);

@@ -7,6 +7,10 @@ class E2ETestHarness {
     this._enabled = options.enabled === undefined ? this._isEnabledFromLocation() : options.enabled === true;
   }
 
+  isEnabled() {
+    return this._enabled === true;
+  }
+
   attach() {
     if (!this._enabled || !this._window) {
       this.destroy();
