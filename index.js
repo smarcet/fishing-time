@@ -42,6 +42,8 @@ if (typeof module !== 'undefined' && module.exports) {
   const { ScoreSystem, SCORE_MAP } = require('./src/ScoreSystem');    global.ScoreSystem = ScoreSystem; global.SCORE_MAP = SCORE_MAP;
   const { FishValueLabels }    = require('./src/FishValueLabels');    global.FishValueLabels    = FishValueLabels;
   const { ImpactFeedback }     = require('./src/ImpactFeedback');     global.ImpactFeedback     = ImpactFeedback;
+  const { BossAnnouncement }   = require('./src/BossAnnouncement');   global.BossAnnouncement   = BossAnnouncement;
+  const { HelmMeter }          = require('./src/HelmMeter');          global.HelmMeter          = HelmMeter;
   const { ReelPowerBar }       = require('./src/ReelPowerBar');       global.ReelPowerBar       = ReelPowerBar;
   const { TimerSystem }        = require('./src/TimerSystem');        global.TimerSystem        = TimerSystem;
   const { AudioSystem }        = require('./src/AudioSystem');        global.AudioSystem        = AudioSystem;
@@ -52,5 +54,5 @@ if (typeof module !== 'undefined' && module.exports) {
   const { Player }             = require('./src/Player');             global.Player             = Player;
   const { Bubble }             = require('./src/Bubble');             global.Bubble             = Bubble;
   const { FishSpawner }        = require('./src/FishSpawner');        global.FishSpawner        = FishSpawner;
-  module.exports = { Size, Point, GameObject, InputSystem, KeyboardInputSystem, TouchInputSystem, InputHandler, MobileSystem, E2ETestHarness, GameLoop, Enemy, EnemyWithAnimation, CatchableFish, PremiumCatchableFish, InertObject, DiscardedBottle, RedApple, Wheel, Shoe, FishBone, Clock, ChestWithJewels, Octopus, Crab, Lobster, AnglerFlish, ButterflyFish, LionFish, HammerHeadShark, SwordFish, Barracuda, Squid, Tuna, ClownFish, JellyFish, PufferFish, Shark, ScoreSystem, SCORE_MAP, FishValueLabels, ImpactFeedback, ReelPowerBar, TimerSystem, AudioSystem, CaptureLaunchAnimation, CapturePoofAnimation, EscapeExplosionAnimation, Hook, Player, Bubble, FishSpawner };
+  module.exports = { Size, Point, GameObject, InputSystem, KeyboardInputSystem, TouchInputSystem, InputHandler, MobileSystem, E2ETestHarness, GameLoop, Enemy, EnemyWithAnimation, CatchableFish, PremiumCatchableFish, InertObject, DiscardedBottle, RedApple, Wheel, Shoe, FishBone, Clock, ChestWithJewels, Octopus, Crab, Lobster, AnglerFlish, ButterflyFish, LionFish, HammerHeadShark, SwordFish, Barracuda, Squid, Tuna, ClownFish, JellyFish, PufferFish, Shark, ScoreSystem, SCORE_MAP, FishValueLabels, ImpactFeedback, BossAnnouncement, HelmMeter, ReelPowerBar, TimerSystem, AudioSystem, CaptureLaunchAnimation, CapturePoofAnimation, EscapeExplosionAnimation, Hook, Player, Bubble, FishSpawner };
 }

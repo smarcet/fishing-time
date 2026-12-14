@@ -6,6 +6,7 @@ class AudioSystem {
     this._handleCapture   = () => this._play('sfx/fish.mp3');
     this._handleHooked    = () => this._play('sfx/bite.mp3');
     this._handleCast      = () => this._play('sfx/cast.mp3');
+    this._handleBoss      = () => this._play('sfx/rare-fish.mp3');
     this._handleReel      = () => {
       if (typeof Audio === 'undefined') return;
       if (this._reelAudio) { this._reelAudio.pause(); }
@@ -24,6 +25,7 @@ class AudioSystem {
       document.addEventListener(EVENT_ROD_CASTED,      this._handleCast);
       document.addEventListener(EVENT_REEL_RETRIEVING, this._handleReel);
       document.addEventListener(EVENT_HOOK_IDLE,       this._handleIdle);
+      document.addEventListener(EVENT_BOSS_APPEARED,   this._handleBoss);
     }
   }
 
@@ -44,6 +46,7 @@ class AudioSystem {
       document.removeEventListener(EVENT_ROD_CASTED,      this._handleCast);
       document.removeEventListener(EVENT_REEL_RETRIEVING, this._handleReel);
       document.removeEventListener(EVENT_HOOK_IDLE,       this._handleIdle);
+      document.removeEventListener(EVENT_BOSS_APPEARED,   this._handleBoss);
     }
   }
 }
