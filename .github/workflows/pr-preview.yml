@@ -10,8 +10,11 @@ permissions:
   contents: write
   pull-requests: write
 
+# One group per PR: a shared group keeps only ONE pending run, so concurrent
+# PRs would cancel each other's previews. Pushes to gh-pages from different
+# groups are safe because the deploy step fetches, rebases and retries.
 concurrency:
-  group: gh-pages-deploy
+  group: pr-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
