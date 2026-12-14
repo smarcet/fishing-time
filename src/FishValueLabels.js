@@ -14,8 +14,10 @@ const FISH_LABEL_COLOR_NEGATIVE = '#ff2244'; // same red as negative score popup
 const FISH_LABEL_ALPHA          = 0.9;
 
 class FishValueLabels {
-  constructor(scoreMap = FISH_SCORE_MAP) {
+  constructor(scoreMap = FISH_SCORE_MAP, mysteryClasses) {
     this._scoreMap = scoreMap;
+    // Pickups flagged `mystery` in FISH_DEFINITIONS show "?" instead of a value (ADR-0049).
+    this._mystery = new Set(mysteryClasses || FISH_DEFINITIONS.filter(d => d.mystery).map(d => d.className));
     this._scale = 1;
   }
 
@@ -27,6 +29,7 @@ class FishValueLabels {
   // (hooked/being reeled in, or a class with no configured score).
   labelFor(enemy) {
     if (!enemy || (typeof enemy.isCaptured === 'function' && enemy.isCaptured())) return null;
+    if (this._mystery.has(enemy.constructor.name)) return '?';
     const pts = this._scoreMap[enemy.constructor.name];
     if (pts === undefined || pts === 0) return null;
     return pts;
@@ -50,7 +53,7 @@ class FishValueLabels {
       const x = pos.getX() + size.getWidth() / 2;
       const y = pos.getY() - FISH_LABEL_OFFSET_Y * scale;
       const text = String(pts);
-      ctx.fillStyle = pts > 0 ? FISH_LABEL_COLOR_POSITIVE : FISH_LABEL_COLOR_NEGATIVE;
+      ctx.fillStyle = (pts === '?' || pts > 0) ? FISH_LABEL_COLOR_POSITIVE : FISH_LABEL_COLOR_NEGATIVE;
       ctx.strokeText(text, x, y);
       ctx.fillText(text, x, y);
     }

@@ -70,6 +70,7 @@ class Game extends GameObject{
     this._bossAnnouncement = new BossAnnouncement();
     this._helmMeter = new HelmMeter();
     this._coinBurst = new CoinBurst();
+    this._messageBottleReward = new MessageBottleReward();
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size);
     this._gameResult = null;
@@ -87,6 +88,7 @@ class Game extends GameObject{
     if (this._bossAnnouncement && this._bossAnnouncement.destroy) this._bossAnnouncement.destroy();
     if (this._helmMeter && this._helmMeter.destroy) this._helmMeter.destroy();
     if (this._coinBurst && this._coinBurst.destroy) this._coinBurst.destroy();
+    if (this._messageBottleReward && this._messageBottleReward.destroy) this._messageBottleReward.destroy();
   }
 
   reset() {
