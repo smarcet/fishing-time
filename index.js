@@ -23,6 +23,8 @@ if (typeof module !== 'undefined' && module.exports) {
   const { Shoe }               = require('./src/Shoe');               global.Shoe               = Shoe;
   const { FishBone }           = require('./src/FishBone');           global.FishBone           = FishBone;
   const { Clock }              = require('./src/Clock');              global.Clock              = Clock;
+  const { MessageBottle }      = require('./src/MessageBottle');      global.MessageBottle      = MessageBottle;
+  const { Telescope }          = require('./src/Telescope');          global.Telescope          = Telescope;
   const { ChestWithJewels }   = require('./src/ChestWithJewels');   global.ChestWithJewels   = ChestWithJewels;
   const { Octopus }            = require('./src/Octopus');            global.Octopus            = Octopus;
   const { Crab }               = require('./src/Crab');               global.Crab               = Crab;
@@ -44,6 +46,9 @@ if (typeof module !== 'undefined' && module.exports) {
   const { ImpactFeedback }     = require('./src/ImpactFeedback');     global.ImpactFeedback     = ImpactFeedback;
   const { BossAnnouncement }   = require('./src/BossAnnouncement');   global.BossAnnouncement   = BossAnnouncement;
   const { HelmMeter }          = require('./src/HelmMeter');          global.HelmMeter          = HelmMeter;
+  const { CoinBurst }          = require('./src/CoinBurst');          global.CoinBurst          = CoinBurst;
+  const { MessageBottleReward } = require('./src/MessageBottleReward'); global.MessageBottleReward = MessageBottleReward;
+  const { TelescopePowerUp }   = require('./src/TelescopePowerUp');   global.TelescopePowerUp   = TelescopePowerUp;
   const { ReelPowerBar }       = require('./src/ReelPowerBar');       global.ReelPowerBar       = ReelPowerBar;
   const { TimerSystem }        = require('./src/TimerSystem');        global.TimerSystem        = TimerSystem;
   const { AudioSystem }        = require('./src/AudioSystem');        global.AudioSystem        = AudioSystem;
@@ -54,5 +59,5 @@ if (typeof module !== 'undefined' && module.exports) {
   const { Player }             = require('./src/Player');             global.Player             = Player;
   const { Bubble }             = require('./src/Bubble');             global.Bubble             = Bubble;
   const { FishSpawner }        = require('./src/FishSpawner');        global.FishSpawner        = FishSpawner;
-  module.exports = { Size, Point, GameObject, InputSystem, KeyboardInputSystem, TouchInputSystem, InputHandler, MobileSystem, E2ETestHarness, GameLoop, Enemy, EnemyWithAnimation, CatchableFish, PremiumCatchableFish, InertObject, DiscardedBottle, RedApple, Wheel, Shoe, FishBone, Clock, ChestWithJewels, Octopus, Crab, Lobster, AnglerFlish, ButterflyFish, LionFish, HammerHeadShark, SwordFish, Barracuda, Squid, Tuna, ClownFish, JellyFish, PufferFish, Shark, ScoreSystem, SCORE_MAP, FishValueLabels, ImpactFeedback, BossAnnouncement, HelmMeter, ReelPowerBar, TimerSystem, AudioSystem, CaptureLaunchAnimation, CapturePoofAnimation, EscapeExplosionAnimation, Hook, Player, Bubble, FishSpawner };
+  module.exports = { Size, Point, GameObject, InputSystem, KeyboardInputSystem, TouchInputSystem, InputHandler, MobileSystem, E2ETestHarness, GameLoop, Enemy, EnemyWithAnimation, CatchableFish, PremiumCatchableFish, InertObject, DiscardedBottle, RedApple, Wheel, Shoe, FishBone, Clock, MessageBottle, Telescope, ChestWithJewels, Octopus, Crab, Lobster, AnglerFlish, ButterflyFish, LionFish, HammerHeadShark, SwordFish, Barracuda, Squid, Tuna, ClownFish, JellyFish, PufferFish, Shark, ScoreSystem, SCORE_MAP, FishValueLabels, ImpactFeedback, BossAnnouncement, HelmMeter, CoinBurst, MessageBottleReward, TelescopePowerUp, ReelPowerBar, TimerSystem, AudioSystem, CaptureLaunchAnimation, CapturePoofAnimation, EscapeExplosionAnimation, Hook, Player, Bubble, FishSpawner };
 }
