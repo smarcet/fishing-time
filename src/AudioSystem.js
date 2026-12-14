@@ -3,7 +3,7 @@
 class AudioSystem {
   constructor() {
     this._reelAudio = null;
-    this._handleCapture   = () => this._play('sfx/fish.mp3');
+    this._handleCapture   = (e) => this._play(AudioSystem.captureSound(e && e.detail ? e.detail.enemyType : undefined));
     this._handleHooked    = () => this._play('sfx/bite.mp3');
     this._handleCast      = () => this._play('sfx/cast.mp3');
     this._handleBoss      = () => this._play('sfx/rare-fish.mp3');
@@ -27,6 +27,14 @@ class AudioSystem {
       document.addEventListener(EVENT_HOOK_IDLE,       this._handleIdle);
       document.addEventListener(EVENT_BOSS_APPEARED,   this._handleBoss);
     }
+  }
+
+  // ADR-0054: trash and stings get their own (previously unused) files.
+  static captureSound(enemyType) {
+    if (enemyType === FISH_CLASS_JELLY_FISH || enemyType === FISH_CLASS_BARRACUDA) return 'sfx/bzzt.mp3';
+    const pts = FISH_SCORE_MAP[enemyType];
+    if (pts !== undefined && pts < 0) return 'sfx/trash.mp3';
+    return 'sfx/fish.mp3';
   }
 
   _play(src) {

@@ -13,9 +13,14 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     : new KeyboardInputSystem(window);
   inputSystem.attach();
 
+  const e2eEnabled = /(?:^|[?&])e2e=1(?:&|$)/.test(window.location.search || '');
+  // ADR-0053: ?tune=1 restores saved tuning before the round is built.
+  const tuneEnabled = /(?:^|[?&])tune=1(?:&|$)/.test(window.location.search || '');
+  if (tuneEnabled && typeof TuningPanel !== 'undefined') TuningPanel.load(window.localStorage);
   const game = new Game(ctx, new Size(canvas.height, canvas.width), {
     inputSystem,
     profile: initialSnapshot.profile,
+    waitForStart: !e2eEnabled,   // ADR-0052: title screen; E2E runs start immediately
   });
   mobileSystem.attach(game, inputSystem);
   const e2eHarness = new E2ETestHarness(game, { window });
@@ -44,6 +49,15 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     handleRestart();
   };
   document.addEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
+  if (tuneEnabled && typeof TuningPanel !== 'undefined') {
+    new TuningPanel({
+      document,
+      storage: window.localStorage,
+      onRestart: () => { restartButton.hidden = true; game.reset(); },
+      canRestart: () => !game.isPaused(),          // same rule as the restart button
+      onFocus: () => inputSystem.releaseAll(),
+    }).mount();
+  }
   restartButton.addEventListener('click', handleRestart);
   window.addEventListener('keydown', handleRestartKey);
 
@@ -57,14 +71,32 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     document.removeEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
     restartButton.removeEventListener('click', handleRestart);
     window.removeEventListener('keydown', handleRestartKey);
+    document.removeEventListener('visibilitychange', handleVisibility);
     loop.stop();
     e2eHarness.destroy();
     mobileSystem.destroy();
     game.destroy();
   });
   loop.start();
-  // Game is running: reveal the canvas and fade the loading screen (ADR-0051).
-  if (window.__loadingScreen) window.__loadingScreen.finish(canvas);
-  else canvas.classList.add('is-ready');
+  // ADR-0051/0052: loaded -> "Tap to play"; the round starts on the player's tap.
+  const screen = window.__loadingScreen;
+  if (!game.isWaitingToStart()) {
+    if (screen) screen.finish(canvas); else canvas.classList.add('is-ready');
+  } else if (screen) {
+    screen.ready(canvas, () => game.start());
+  } else {
+    canvas.classList.add('is-ready');
+    game.start();
+  }
+
+  // Leaving the tab pauses the round behind a "Paused - tap to continue" screen.
+  const handleVisibility = () => {
+    if (!document.hidden) return;
+    if (game.isWaitingToStart() || game.isSuspended() || game.isRoundOver()) return;
+    if (!screen) return;   // no screen to resume from: the delta clamp still protects the timer
+    game.setSuspended(true);
+    screen.showPause(() => game.setSuspended(false));
+  };
+  document.addEventListener('visibilitychange', handleVisibility);
 
 }); } // end if (typeof window !== 'undefined')

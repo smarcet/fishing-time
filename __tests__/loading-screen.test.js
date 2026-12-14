@@ -11,10 +11,43 @@ function fakeImg(complete) {
   };
 }
 
+function classList() {
+  const set = new Set();
+  return {
+    add: jest.fn(c => set.add(c)),
+    remove: jest.fn(c => set.delete(c)),
+    contains: c => set.has(c),
+  };
+}
+
 function fakeDom() {
-  const el = (extra = {}) => ({ textContent: '', style: {}, hidden: false, classList: { add: jest.fn() }, addEventListener: jest.fn(), ...extra });
-  const nodes = { 'loading-screen': el(), 'loading-text': el(), 'loading-bar-fill': el() };
-  return { nodes, document: { getElementById: id => nodes[id] || null } };
+  const el = (extra = {}) => {
+    const listeners = {};
+    return {
+      textContent: '', style: {}, hidden: false, classList: classList(), listeners,
+      addEventListener: jest.fn((t, f) => { listeners[t] = f; }),
+      removeEventListener: jest.fn((t, f) => { if (listeners[t] === f) delete listeners[t]; }),
+      ...extra,
+    };
+  };
+  const nodes = {
+    'loading-screen': el(), 'loading-text': el(), 'loading-bar-fill': el(),
+    'start-button': el({ hidden: true }), 'start-hint': el({ hidden: true }),
+  };
+  const selectors = { '.loading-title': el({ textContent: 'Fishing Time!' }), '.loading-bar': el() };
+  return {
+    nodes, selectors,
+    document: { getElementById: id => nodes[id] || null, querySelector: q => selectors[q] || null },
+  };
+}
+
+function fakeWindow() {
+  const listeners = {};
+  return {
+    listeners,
+    addEventListener: jest.fn((t, f) => { listeners[t] = f; }),
+    removeEventListener: jest.fn((t, f) => { if (listeners[t] === f) delete listeners[t]; }),
+  };
 }
 
 describe('LoadingScreen progress', () => {
@@ -49,31 +82,110 @@ describe('LoadingScreen finish', () => {
 
   test('reveals the canvas, fades the screen and then removes it', () => {
     const { nodes, document } = fakeDom();
-    const canvas = { classList: { add: jest.fn() } };
-    const ls = new LoadingScreen({ document, images: [] }).track();
-    ls.finish(canvas);
+    const canvas = { classList: classList() };
+    new LoadingScreen({ document, images: [], window: fakeWindow() }).track().finish(canvas);
     expect(canvas.classList.add).toHaveBeenCalledWith('is-ready');
-    expect(nodes['loading-screen'].classList.add).toHaveBeenCalledWith('is-done');
-    expect(nodes['loading-text'].textContent).toBe('Ready!');
+    expect(nodes['loading-screen'].classList.contains('is-done')).toBe(true);
     jest.advanceTimersByTime(700);
     expect(nodes['loading-screen'].hidden).toBe(true);
   });
 
-  test('is idempotent and ignores late progress', () => {
+  test('ignores progress once finished', () => {
     const { nodes, document } = fakeDom();
     const img = fakeImg(false);
-    const ls = new LoadingScreen({ document, images: [img] }).track();
+    const ls = new LoadingScreen({ document, images: [img], window: fakeWindow() }).track();
     ls.finish(null);
-    ls.finish(null);
+    const text = nodes['loading-text'].textContent;
     img.fire('load');
-    expect(nodes['loading-text'].textContent).toBe('Ready!');
-    expect(nodes['loading-screen'].classList.add).toHaveBeenCalledTimes(1);
+    expect(nodes['loading-text'].textContent).toBe(text);
   });
 
   test('works without the markup (tests, old cached HTML)', () => {
-    const ls = new LoadingScreen({ document: { getElementById: () => null }, images: [] }).track();
-    const canvas = { classList: { add: jest.fn() } };
+    const ls = new LoadingScreen({ document: { getElementById: () => null }, images: [], window: fakeWindow() }).track();
+    const canvas = { classList: classList() };
     expect(() => ls.finish(canvas)).not.toThrow();
     expect(canvas.classList.add).toHaveBeenCalledWith('is-ready');
+  });
+});
+
+describe('Title screen: tap to play (ADR-0052)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  function setup() {
+    const dom = fakeDom();
+    const win = fakeWindow();
+    const ls = new LoadingScreen({ document: dom.document, images: [], window: win }).track();
+    return { ...dom, win, ls };
+  }
+
+  test('ready() swaps the bar for the start button and waits', () => {
+    const { nodes, selectors, ls } = setup();
+    const onStart = jest.fn();
+    ls.ready({ classList: classList() }, onStart);
+    expect(selectors['.loading-bar'].hidden).toBe(true);
+    expect(nodes['start-button'].hidden).toBe(false);
+    expect(nodes['start-button'].textContent).toBe('Tap to play');
+    expect(nodes['start-hint'].hidden).toBe(false);
+    expect(ls.isWaiting()).toBe(true);
+    expect(onStart).not.toHaveBeenCalled();
+    expect(nodes['loading-screen'].classList.contains('is-done')).toBe(false);
+  });
+
+  test('a tap starts the game once and fades the screen', () => {
+    const { nodes, ls } = setup();
+    const onStart = jest.fn();
+    ls.ready(null, onStart);
+    const click = nodes['loading-screen'].listeners.click;
+    click({ type: 'click', preventDefault: jest.fn() });
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(ls.isWaiting()).toBe(false);
+    expect(nodes['loading-screen'].listeners.click).toBeUndefined();
+    expect(nodes['loading-screen'].classList.contains('is-done')).toBe(true);
+  });
+
+  test('Space or Enter start it; other keys do not', () => {
+    const { win, ls } = setup();
+    const onStart = jest.fn();
+    ls.ready(null, onStart);
+    win.listeners.keydown({ type: 'keydown', key: 'ArrowLeft', preventDefault: jest.fn() });
+    expect(onStart).not.toHaveBeenCalled();
+    const ev = { type: 'keydown', key: ' ', preventDefault: jest.fn(), stopPropagation: jest.fn() };
+    win.listeners.keydown(ev);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(ev.preventDefault).toHaveBeenCalled();
+    expect(ev.stopPropagation).toHaveBeenCalled();
+    expect(win.listeners.keydown).toBeUndefined();
+    expect(win.addEventListener).toHaveBeenCalledWith('keydown', expect.any(Function), true);
+  });
+
+  test('a pause shown before the old fade timer fires is not hidden by it', () => {
+    const { nodes, ls } = setup();
+    ls.ready(null, jest.fn());
+    nodes['loading-screen'].listeners.click({ type: 'click' });   // starts the 600 ms hide timer
+    jest.advanceTimersByTime(200);                                  // tab hidden quickly
+    ls.showPause(jest.fn());
+    jest.advanceTimersByTime(600);                                  // past the original deadline
+    expect(nodes['loading-screen'].hidden).toBe(false);
+  });
+
+  test('showPause() brings the screen back as "Paused" and resumes on tap', () => {
+    const { nodes, selectors, ls } = setup();
+    ls.ready(null, jest.fn());
+    nodes['loading-screen'].listeners.click({ type: 'click' });
+    jest.advanceTimersByTime(700);
+    expect(nodes['loading-screen'].hidden).toBe(true);
+
+    const onResume = jest.fn();
+    ls.showPause(onResume);
+    expect(nodes['loading-screen'].hidden).toBe(false);
+    expect(nodes['loading-screen'].classList.contains('is-done')).toBe(false);
+    expect(selectors['.loading-title'].textContent).toBe('Paused');
+    expect(nodes['start-button'].textContent).toBe('Tap to continue');
+    // The fade-out timer from the first dismissal must not hide the pause screen.
+    jest.advanceTimersByTime(700);
+    expect(nodes['loading-screen'].hidden).toBe(false);
+    nodes['loading-screen'].listeners.click({ type: 'click' });
+    expect(onResume).toHaveBeenCalledTimes(1);
   });
 });

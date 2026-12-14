@@ -9,7 +9,7 @@ const TS_BG_COLOR   = 'white';
 const TS_ARC_COLOR  = 'red';
 const TS_GOLD       = '#ffd700';
 const TS_FONT       = 'bold 30px monospace';
-const TS_INITIAL_SECONDS = 120;
+const TS_INITIAL_SECONDS = typeof ROUND_DURATION_SECONDS !== 'undefined' ? ROUND_DURATION_SECONDS : 120;
 
 class TimerSystem extends GameObject {
   constructor(ctx, size, initialSeconds = TS_INITIAL_SECONDS) {
@@ -26,7 +26,7 @@ class TimerSystem extends GameObject {
     // Helm meter reward (ADR-0047)
     this._handleHelmCompleted = (e) => {
       const d = (e && e.detail) || {};
-      this.addBonus(d.seconds ?? HELM_BONUS_SECONDS, d.x, d.y);
+      this.addBonus(d.seconds ?? TUNING.helmBonusSeconds, d.x, d.y);
     };
     // Generic time prize (message bottle, ADR-0049)
     this._handleBonusTime = (e) => {

@@ -1,6 +1,9 @@
 'use strict';
 
 const GAME_LOOP_FALLBACK_FRAME_MS = 16;
+// Longest step a single frame may simulate. Browsers stop rAF in hidden tabs, so
+// the first frame back would otherwise bill the whole absence to the timer (ADR-0052).
+const GAME_LOOP_MAX_DELTA_MS = 100;
 
 class GameLoop {
   constructor(game, options = {}) {
@@ -43,7 +46,7 @@ class GameLoop {
   }
 
   _tick(timestamp) {
-    const deltaTime = timestamp - this._lastTime;
+    const deltaTime = Math.min(GAME_LOOP_MAX_DELTA_MS, Math.max(0, timestamp - this._lastTime));
     this._lastTime = timestamp;
     this._game.update(deltaTime);
     this._game.draw();

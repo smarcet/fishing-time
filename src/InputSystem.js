@@ -28,6 +28,9 @@ class InputSystem {
     return false;
   }
 
+  // Forget any held input (focus moved away from the game). No-op by default.
+  releaseAll() {}
+
   _dispatch(type, detail = {}) {
     if (!this._enabled || typeof document === 'undefined') return;
     document.dispatchEvent(new CustomEvent(type, { detail }));
