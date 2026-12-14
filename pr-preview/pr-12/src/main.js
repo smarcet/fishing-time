@@ -14,6 +14,9 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
   inputSystem.attach();
 
   const e2eEnabled = /(?:^|[?&])e2e=1(?:&|$)/.test(window.location.search || '');
+  // ADR-0053: ?tune=1 restores saved tuning before the round is built.
+  const tuneEnabled = /(?:^|[?&])tune=1(?:&|$)/.test(window.location.search || '');
+  if (tuneEnabled && typeof TuningPanel !== 'undefined') TuningPanel.load(window.localStorage);
   const game = new Game(ctx, new Size(canvas.height, canvas.width), {
     inputSystem,
     profile: initialSnapshot.profile,
@@ -46,6 +49,13 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     handleRestart();
   };
   document.addEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
+  if (tuneEnabled && typeof TuningPanel !== 'undefined') {
+    new TuningPanel({
+      document,
+      storage: window.localStorage,
+      onRestart: () => { restartButton.hidden = true; game.reset(); },
+    }).mount();
+  }
   restartButton.addEventListener('click', handleRestart);
   window.addEventListener('keydown', handleRestartKey);
 
