@@ -49,7 +49,7 @@ class Game extends GameObject{
     this._inputSystem = this._inputHandler;
     this._handleTimeUp = () => {
       if (this._gameResult !== null) return;
-      this._gameResult = this._scoreSystem.getScore() >= GAME_NEEDED_SCORE ? 'win' : 'lose';
+      this._gameResult = this._scoreSystem.getScore() >= TUNING.goalScore ? 'win' : 'lose';
     };
     if (typeof document !== 'undefined') {
       document.addEventListener(EVENT_TIMER_TIMEUP, this._handleTimeUp);
@@ -77,7 +77,7 @@ class Game extends GameObject{
     this._messageBottleReward = new MessageBottleReward();
     this._telescope = new TelescopePowerUp();
     this._reelPowerBar = new ReelPowerBar();
-    this._timerSystem = new TimerSystem(this._ctx, this._size);
+    this._timerSystem = new TimerSystem(this._ctx, this._size, TUNING.roundSeconds);
     this._gameResult = null;
     this._resultElapsed = 0;
   }

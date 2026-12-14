@@ -48,7 +48,7 @@ class Hook extends GameObject {
     this._handleReelTap = () => {
       if (this._status === HOOK_STATUS_HOOKED) {
         this._reelTapCount += 1;
-        this._reelForce = Math.min(HOOK_STRUGGLE_MAX_ESCAPE, this._reelForce + HOOK_STRUGGLE_REEL_POWER);
+        this._reelForce = Math.min(HOOK_STRUGGLE_MAX_ESCAPE, this._reelForce + TUNING.reelPower);
       }
     };
     this._handleReelStart = () => {
@@ -141,7 +141,7 @@ class Hook extends GameObject {
     const reelTapCount = this._reelTapCount;
     this._castRequested = false;
     this._reelTapCount = 0;
-    this._reelForce = Math.max(0, this._reelForce - HOOK_STRUGGLE_REEL_POWER * dtSec);
+    this._reelForce = Math.max(0, this._reelForce - TUNING.reelPower * dtSec);
 
     if (this._status === HOOK_STATUS_IDLE) {
       if (castRequested) {
@@ -180,7 +180,7 @@ class Hook extends GameObject {
         const fightSpec = this._catch.getFightSpec();
         this._escapeProgress += fightSpec.strength * fightSpec.escapeRate * dtSec;
         if (reelTapCount > 0) {
-          this._escapeProgress = Math.max(0, this._escapeProgress - HOOK_STRUGGLE_REEL_POWER * reelTapCount);
+          this._escapeProgress = Math.max(0, this._escapeProgress - TUNING.reelPower * reelTapCount);
           this._ropeLength = Math.max(HOOK_REST_LENGTH, this._ropeLength - HOOK_REEL_DISTANCE_PER_PRESS * reelTapCount);
         }
         if (this._isReeling && this._reelForce > 0 && dtSec > 0) {

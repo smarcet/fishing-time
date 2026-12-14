@@ -210,3 +210,78 @@ body > img {
     image-rendering: optimize-contrast;
     -ms-interpolation-mode: nearest-neighbor;
 }
+
+
+/* ?tune=1 balance panel (ADR-0053) */
+.tuning-panel {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 40;
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    font: 12px monospace;
+    color: #ffffff;
+}
+
+.tuning-toggle {
+    display: block;
+    margin-left: auto;
+    padding: 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 6px;
+    background: rgba(0, 20, 38, 0.8);
+    color: #ffd700;
+    font: bold 12px monospace;
+    cursor: pointer;
+}
+
+.tuning-body {
+    display: none;
+    margin-top: 6px;
+    padding: 10px;
+    width: 260px;
+    border-radius: 8px;
+    background: rgba(0, 20, 38, 0.88);
+}
+
+.tuning-panel.is-open .tuning-body {
+    display: block;
+}
+
+.tuning-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.tuning-row input {
+    width: 72px;
+    font: 12px monospace;
+}
+
+.tuning-note {
+    opacity: 0.7;
+    margin: 4px 0 8px;
+}
+
+.tuning-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tuning-actions button {
+    padding: 4px 8px;
+    font: 12px monospace;
+    cursor: pointer;
+}
+
+.tuning-status {
+    margin-top: 8px;
+    white-space: pre-wrap;
+    user-select: text;
+    -webkit-user-select: text;
+}

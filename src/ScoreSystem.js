@@ -156,14 +156,14 @@ class ScoreSystem {
   // Multiplier applied to the *current* catch: streak 1-3 -> x1, 4-6 -> x2, ...
   getMultiplier() {
     if (this._streak <= 0) return 1;
-    const level = 1 + Math.floor((this._streak - 1) / COMBO_CATCHES_PER_LEVEL);
-    return Math.min(COMBO_MAX_MULTIPLIER, level);
+    const level = 1 + Math.floor((this._streak - 1) / TUNING.comboPerLevel);
+    return Math.min(TUNING.comboMax, level);
   }
 
   // Multiplier the *next* positive catch would get; shown in the HUD.
   getNextMultiplier() {
-    const level = 1 + Math.floor(this._streak / COMBO_CATCHES_PER_LEVEL);
-    return Math.min(COMBO_MAX_MULTIPLIER, level);
+    const level = 1 + Math.floor(this._streak / TUNING.comboPerLevel);
+    return Math.min(TUNING.comboMax, level);
   }
 
   setScale(scale) {

@@ -134,6 +134,22 @@ const TELESCOPE_DURATION_FRAMES = 600; // 10 s at 60 fps - TUNE
 
 const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-0043)
 
+// Live-tunable balance values (ADR-0053). Defaults mirror the constants above;
+// gameplay code reads these at use time, so the ?tune=1 panel can change them.
+// Not frozen on purpose. Never persisted outside ?tune=1.
+const TUNING_DEFAULTS = Object.freeze({
+  goalScore:         GAME_NEEDED_SCORE,
+  roundSeconds:      120,                     // TimerSystem TS_INITIAL_SECONDS
+  comboPerLevel:     COMBO_CATCHES_PER_LEVEL,
+  comboMax:          COMBO_MAX_MULTIPLIER,
+  helmSlots:         HELM_SLOTS,
+  helmMinScore:      HELM_MIN_SCORE,
+  helmBonusSeconds:  HELM_BONUS_SECONDS,
+  reelPower:         HOOK_STRUGGLE_REEL_POWER,
+  telescopeSeconds:  TELESCOPE_DURATION_FRAMES / 60,
+});
+const TUNING = Object.assign({}, TUNING_DEFAULTS);
+
 // Hook status string constants
 const HOOK_STATUS_IDLE             = 'IDLE';
 const HOOK_STATUS_CAST             = 'CAST';
@@ -958,5 +974,6 @@ if (typeof module !== 'undefined' && module.exports) {
     BOSS_ENEMY_TYPES, BOSS_ANNOUNCE_FRAMES, BOSS_ANNOUNCE_FADE_IN, BOSS_ANNOUNCE_FADE_OUT,
     BOSS_ANNOUNCE_DIM_ALPHA, BOSS_ANNOUNCE_TITLE,
     HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, MESSAGE_BOTTLE_PRIZES, TELESCOPE_DURATION_FRAMES,
+    TUNING, TUNING_DEFAULTS,
   };
 }
