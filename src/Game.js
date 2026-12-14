@@ -67,6 +67,8 @@ class Game extends GameObject{
     this._scoreSystem = new ScoreSystem();
     this._fishValueLabels = new FishValueLabels();
     this._impactFeedback = new ImpactFeedback();
+    this._bossAnnouncement = new BossAnnouncement();
+    this._helmMeter = new HelmMeter();
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size);
     this._gameResult = null;
@@ -81,6 +83,8 @@ class Game extends GameObject{
     if (this._timerSystem && this._timerSystem.destroy) this._timerSystem.destroy();
     if (this._reelPowerBar && this._reelPowerBar.destroy) this._reelPowerBar.destroy();
     if (this._impactFeedback && this._impactFeedback.destroy) this._impactFeedback.destroy();
+    if (this._bossAnnouncement && this._bossAnnouncement.destroy) this._bossAnnouncement.destroy();
+    if (this._helmMeter && this._helmMeter.destroy) this._helmMeter.destroy();
   }
 
   reset() {
@@ -133,7 +137,19 @@ class Game extends GameObject{
     });
     this._enemies = this._enemies.filter(f => !f.isCaptured() && !f.isOffScreen());
     const spawnedEnemies = this._fishSpawner.update(this._enemies, dt);
-    if (spawnedEnemies.length) this._enemies.push(...spawnedEnemies);
+    if (spawnedEnemies.length) {
+      this._enemies.push(...spawnedEnemies);
+      this._announceBosses(spawnedEnemies);
+    }
+    if (this._bossAnnouncement) this._bossAnnouncement.update();
+    if (this._helmMeter) {
+      if (this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
+        const pos = this._player.getPosition();
+        const size = this._player.getSize();
+        this._helmMeter.setOccluder({ x: pos.getX(), y: pos.getY(), w: size.getWidth(), h: size.getHeight() });
+      }
+      this._helmMeter.update();
+    }
 
     // add bubbles
     if(!this._bubbles.length) {
@@ -188,11 +204,30 @@ class Game extends GameObject{
     this._enemies.forEach(e => e.draw());
     if (this._fishValueLabels) this._fishValueLabels.draw(this._ctx, this._enemies);
     this._bubbles.forEach(e => e.draw());
+    if (this._bossAnnouncement) {
+      this._bossAnnouncement.drawWorldOverlay(this._ctx, this._size.getWidth(), this._size.getHeight());
+    }
     this._ctx.restore();
     this._scoreSystem.draw(this._ctx, this._size.getWidth());
+    if (this._helmMeter) this._helmMeter.draw(this._ctx, this._size.getWidth());
     this._reelPowerBar.draw(this._ctx);
     this._timerSystem.draw();
+    if (this._bossAnnouncement && this._gameResult === null) {
+      this._bossAnnouncement.drawBanner(this._ctx, this._size.getWidth(), this._size.getHeight());
+    }
     if (this._gameResult !== null) this._drawGameResult();
+  }
+
+  // ADR-0046: tell the boss entrance (and audio) when a boss species spawns.
+  _announceBosses(spawnedEnemies) {
+    if (typeof document === 'undefined') return;
+    spawnedEnemies
+      .filter(e => e && BOSS_ENEMY_TYPES.includes(e._trafficType))
+      .forEach(enemy => {
+        document.dispatchEvent(new CustomEvent(EVENT_BOSS_APPEARED, {
+          detail: { enemyType: enemy.constructor.name, enemy },
+        }));
+      });
   }
 
   _applyShakeTransform() {
@@ -283,6 +318,12 @@ class Game extends GameObject{
     }
     if (this._fishValueLabels && typeof this._fishValueLabels.setScale === 'function') {
       this._fishValueLabels.setScale(hudScale);
+    }
+    if (this._bossAnnouncement && typeof this._bossAnnouncement.setScale === 'function') {
+      this._bossAnnouncement.setScale(hudScale);
+    }
+    if (this._helmMeter && typeof this._helmMeter.setScale === 'function') {
+      this._helmMeter.setScale(hudScale);
     }
   }
 
