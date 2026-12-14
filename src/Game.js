@@ -66,6 +66,7 @@ class Game extends GameObject{
     this._bubbles = [];
     this._scoreSystem = new ScoreSystem();
     this._fishValueLabels = new FishValueLabels();
+    this._impactFeedback = new ImpactFeedback();
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size);
     this._gameResult = null;
@@ -79,6 +80,7 @@ class Game extends GameObject{
     if (this._scoreSystem && this._scoreSystem.destroy) this._scoreSystem.destroy();
     if (this._timerSystem && this._timerSystem.destroy) this._timerSystem.destroy();
     if (this._reelPowerBar && this._reelPowerBar.destroy) this._reelPowerBar.destroy();
+    if (this._impactFeedback && this._impactFeedback.destroy) this._impactFeedback.destroy();
   }
 
   reset() {
@@ -111,6 +113,11 @@ class Game extends GameObject{
   update(dt = 0){
     super.update();
     if (this._paused) return;
+    if (this._impactFeedback) {
+      this._impactFeedback.update();
+      // Hit-stop: freeze the whole world (timer included) for a few frames.
+      if (this._impactFeedback.consumeHitStop()) return;
+    }
     this._timerSystem.update(dt);
     this._scoreSystem.update();
     if (this._gameResult !== null) { this._resultElapsed += dt; return; }
@@ -172,16 +179,34 @@ class Game extends GameObject{
     super.draw();
     this._ctx.filter = 'none';
     this._ctx.clearRect(0, 0, this._size.getWidth(),  this._size.getHeight());
+    // World layer: shaken on big catches (ADR-0045); HUD below stays steady.
+    this._ctx.save();
+    this._applyShakeTransform();
     this._layers.forEach(l => l.draw(this._ctx));
 
     this._player.draw();
     this._enemies.forEach(e => e.draw());
     if (this._fishValueLabels) this._fishValueLabels.draw(this._ctx, this._enemies);
     this._bubbles.forEach(e => e.draw());
+    this._ctx.restore();
     this._scoreSystem.draw(this._ctx, this._size.getWidth());
     this._reelPowerBar.draw(this._ctx);
     this._timerSystem.draw();
     if (this._gameResult !== null) this._drawGameResult();
+  }
+
+  _applyShakeTransform() {
+    const fx = this._impactFeedback;
+    const amp = fx ? fx.getShakeAmplitude() : 0;
+    if (amp <= 0) return;
+    const w = this._size.getWidth();
+    const h = this._size.getHeight();
+    const off = fx.getShakeOffset();
+    // Overscan just enough that a full-amplitude offset never exposes the edges.
+    const zoom = 1 + (2 * amp) / Math.min(w, h);
+    this._ctx.translate(w / 2 + off.x, h / 2 + off.y);
+    this._ctx.scale(zoom, zoom);
+    this._ctx.translate(-w / 2, -h / 2);
   }
 
   _drawGameResult() {
