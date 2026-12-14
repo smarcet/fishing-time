@@ -21,22 +21,38 @@ class TimerSystem extends GameObject {
 
     this._handleTimeBonus = (e) => {
       if (e.detail.enemyType !== FISH_CLASS_CLOCK) return;
-      this._timeMs = Math.min(this._initialMs, this._timeMs + CLOCK_TIME_BONUS_SECONDS * 1000);
-      if (this._fired) this._fired = false;
-      if (typeof document !== 'undefined') {
-        document.dispatchEvent(new CustomEvent(EVENT_TIME_BONUS, {
-          detail: { seconds: CLOCK_TIME_BONUS_SECONDS, x: e.detail.x ?? 0, y: e.detail.y ?? 0 },
-        }));
-      }
+      this.addBonus(CLOCK_TIME_BONUS_SECONDS, e.detail.x, e.detail.y);
+    };
+    // Helm meter reward (ADR-0047)
+    this._handleHelmCompleted = (e) => {
+      const d = (e && e.detail) || {};
+      this.addBonus(d.seconds ?? HELM_BONUS_SECONDS, d.x, d.y);
     };
     if (typeof document !== 'undefined') {
       document.addEventListener(EVENT_ENEMY_CAPTURED, this._handleTimeBonus);
+      document.addEventListener(EVENT_HELM_COMPLETED, this._handleHelmCompleted);
+    }
+  }
+
+  // Adds time (capped at the round length) and announces the seconds actually
+  // gained, so the "+Ns" popup never claims time the cap swallowed.
+  addBonus(seconds, x = 0, y = 0) {
+    const before = this._timeMs;
+    this._timeMs = Math.min(this._initialMs, this._timeMs + seconds * 1000);
+    if (this._fired) this._fired = false; // same as before for the Clock (existing test)
+    const gained = Math.round((this._timeMs - before) / 1000);
+    if (gained <= 0) return;
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(new CustomEvent(EVENT_TIME_BONUS, {
+        detail: { seconds: gained, x: x ?? 0, y: y ?? 0 },
+      }));
     }
   }
 
   destroy() {
     if (typeof document !== 'undefined') {
       document.removeEventListener(EVENT_ENEMY_CAPTURED, this._handleTimeBonus);
+      document.removeEventListener(EVENT_HELM_COMPLETED, this._handleHelmCompleted);
     }
   }
 
