@@ -35,6 +35,7 @@ class ScoreSystem {
     this._score = 0;
     this._streak = 0;  // consecutive positive catches (ADR-0044)
     this._highScore = hasStorage ? (parseInt(localStorage.getItem(LS_KEY_HIGH_SCORE)) || 0) : 0;
+    this._startingHighScore = this._highScore;   // ADR-0057: "NEW RECORD!" is judged against this
     this._animations = [];
     this._scale = 1;
 
@@ -156,6 +157,8 @@ class ScoreSystem {
   }
 
   getScore() { return this._score; }
+
+  getStartingHighScore() { return this._startingHighScore; }
 
   getStreak() { return this._streak; }
 
