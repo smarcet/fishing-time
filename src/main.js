@@ -61,6 +61,29 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
   restartButton.addEventListener('click', handleRestart);
   window.addEventListener('keydown', handleRestartKey);
 
+  // ADR-0056: one mute switch for music + effects, remembered between visits.
+  AudioSettings.load(window.localStorage);
+  const muteButton = document.getElementById('mute-button');
+  const renderMute = () => {
+    if (!muteButton) return;
+    const muted = AudioSettings.isMuted();
+    muteButton.innerHTML = muted ? '&#128263;' : '&#128266;';
+    muteButton.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteButton.setAttribute('aria-label', muted ? 'Unmute sound (M)' : 'Mute sound (M)');
+  };
+  renderMute();
+  if (muteButton) {
+    muteButton.addEventListener('click', (e) => { e.stopPropagation(); AudioSettings.toggle(); muteButton.blur(); });
+  }
+  document.addEventListener(EVENT_MUTE_CHANGED, renderMute);
+  const handleMuteKey = (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== 'm' && event.key !== 'M') return;
+    if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName || '')) return;
+    AudioSettings.toggle();
+  };
+  window.addEventListener('keydown', handleMuteKey);
+
   disableAntiAliasing(ctx)
   const restoreCanvasSettings = () => disableAntiAliasing(ctx);
   window.addEventListener('resize', restoreCanvasSettings);
@@ -71,6 +94,7 @@ if (typeof window !== 'undefined') { window.addEventListener('load', function(){
     document.removeEventListener(EVENT_TIMER_TIMEUP, showRestartButton);
     restartButton.removeEventListener('click', handleRestart);
     window.removeEventListener('keydown', handleRestartKey);
+    window.removeEventListener('keydown', handleMuteKey);
     document.removeEventListener('visibilitychange', handleVisibility);
     loop.stop();
     e2eHarness.destroy();
