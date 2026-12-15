@@ -99,7 +99,7 @@ describe('combo multiplier (ADR-0044)', () => {
       ss._animations = [];
       const c = ctx();
       ss.draw(c, 800);
-      expect(c.fillText).toHaveBeenCalledWith('Combo x2', 780, 130);
+      expect(c.fillText).toHaveBeenCalledWith('Combo x2', 780, 175);
     });
   });
 });

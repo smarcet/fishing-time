@@ -9,6 +9,7 @@ const TUNING_STORAGE_KEY = 'fishingTime_tuning';
 // key -> how to edit it and where it lives in the code.
 const TUNING_FIELDS = Object.freeze([
   { key: 'goalScore',        label: 'Goal score',              min: 200, max: 10000, step: 100, when: 'live',    code: 'const GAME_NEEDED_SCORE = {v};',            file: 'src/constants.js' },
+  { key: 'goalStep',         label: 'Goal step per level',     min: 0,   max: 5000,  step: 100, when: 'live',    code: 'const GOAL_STEP_PER_LEVEL = {v};',          file: 'src/constants.js' },
   { key: 'roundSeconds',     label: 'Round length (s)',        min: 30,  max: 300,   step: 5,   when: 'restart', code: 'const ROUND_DURATION_SECONDS = {v};',       file: 'src/constants.js' },
   { key: 'comboPerLevel',    label: 'Combo: catches per level',min: 1,   max: 10,    step: 1,   when: 'live',    code: 'const COMBO_CATCHES_PER_LEVEL = {v};',      file: 'src/constants.js' },
   { key: 'comboMax',         label: 'Combo: max multiplier',   min: 1,   max: 10,    step: 1,   when: 'live',    code: 'const COMBO_MAX_MULTIPLIER    = {v};',      file: 'src/constants.js' },
