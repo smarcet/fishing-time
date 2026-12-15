@@ -11,6 +11,11 @@ const LAYER_SPEED_OCEAN      = 0.2;
 // Game result overlay
 const RESULT_OVERLAY         = 'rgba(0,0,0,0.55)';
 const RESULT_FONT            = 'bold 96px monospace';
+const RESULT_TITLE_PX        = 96;    // scaled by hudScale (min 0.5) - ADR-0057
+const RESULT_TITLE_Y         = 0.2;   // fraction of canvas height
+const RESULT_SUMMARY_PX      = 30;
+const RESULT_SUMMARY_COLOR   = '#ffffff';
+const RESULT_RECORD_COLOR    = '#ffd700';
 const RESULT_STROKE_W        = 5;
 const RESULT_WIN_COLOR       = '#00ff44';
 const RESULT_LOSE_COLOR      = '#ff2244';
@@ -79,6 +84,7 @@ class Game extends GameObject{
     this._coinBurst = new CoinBurst();
     this._messageBottleReward = new MessageBottleReward();
     this._telescope = new TelescopePowerUp();
+    this._roundStats = new RoundStats({ previousBest: this._scoreSystem.getStartingHighScore() });
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size, TUNING.roundSeconds);
     this._gameResult = null;
@@ -98,6 +104,7 @@ class Game extends GameObject{
     if (this._coinBurst && this._coinBurst.destroy) this._coinBurst.destroy();
     if (this._messageBottleReward && this._messageBottleReward.destroy) this._messageBottleReward.destroy();
     if (this._telescope && this._telescope.destroy) this._telescope.destroy();
+    if (this._roundStats && this._roundStats.destroy) this._roundStats.destroy();
   }
 
   reset() {
@@ -274,10 +281,14 @@ class Game extends GameObject{
     const text  = this._gameResult === 'win' ? 'YOU WIN!' : 'GAME OVER';
     const color = this._gameResult === 'win' ? RESULT_WIN_COLOR : RESULT_LOSE_COLOR;
     const pulse = Math.abs(Math.sin(this._resultElapsed / RESULT_PULSE_MS * Math.PI));
+    const hud   = this._profile && this._profile.hudScale ? this._profile.hudScale : 1;
+    const s     = Math.max(0.5, hud);
+    // ADR-0057: title moves up to make room for the round summary.
+    const titleY = h * RESULT_TITLE_Y;
     ctx.save();
     ctx.fillStyle = RESULT_OVERLAY;
     ctx.fillRect(0, 0, w, h);
-    ctx.font         = RESULT_FONT;
+    ctx.font         = `bold ${Math.round(RESULT_TITLE_PX * s)}px monospace`;
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth    = RESULT_STROKE_W;
@@ -285,9 +296,36 @@ class Game extends GameObject{
     ctx.shadowColor  = color;
     ctx.shadowBlur   = RESULT_GLOW_MIN + RESULT_GLOW_MAX * pulse;
     ctx.fillStyle    = color;
-    ctx.strokeText(text, w / 2, h / 2);
-    ctx.fillText(text, w / 2, h / 2);
+    ctx.strokeText(text, w / 2, titleY);
+    ctx.fillText(text, w / 2, titleY);
     ctx.restore();
+    if (this._roundStats && this._scoreSystem) this._drawRoundSummary(w, h, s, titleY);
+  }
+
+  _drawRoundSummary(w, h, s, titleY) {
+    const ctx = this._ctx;
+    const summary = this._roundStats.summary(this._scoreSystem.getScore());
+    const lines = RoundStats.lines(summary);
+    const px = Math.round(RESULT_SUMMARY_PX * s);
+    const gap = px * 1.45;
+    let y = titleY + RESULT_TITLE_PX * s * 0.85;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(2, 4 * s);
+    ctx.strokeStyle = 'black';
+    lines.forEach(line => {
+      ctx.font = `bold ${line.highlight ? Math.round(px * 1.25) : px}px monospace`;
+      ctx.fillStyle = line.highlight ? RESULT_RECORD_COLOR : RESULT_SUMMARY_COLOR;
+      ctx.strokeText(line.text, w / 2, y);
+      ctx.fillText(line.text, w / 2, y);
+      y += gap;
+    });
+    ctx.restore();
+  }
+
+  getRoundSummary() {
+    return this._roundStats && this._scoreSystem ? this._roundStats.summary(this._scoreSystem.getScore()) : null;
   }
 
   destroy() {
