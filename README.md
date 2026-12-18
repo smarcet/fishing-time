@@ -8,8 +8,10 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 - **Mute:** M key or the 🔊 button (bottom-left); remembered between visits (see ADR-0056).
 - **Start:** tap or press Space on the title screen. Leaving the tab pauses the round (see ADR-0052).
 - **Cast / Reel:** Space bar (keyboard) or the reel button (mobile)
-- **Win:** reach 2000 points before time expires
-- **Lose:** timer hits zero below 2000 points
+- **Round summary:** best catch, catches and trash, max combo, helms and whether you set a new record (see ADR-0057)
+- **Levels:** winning moves you to the next level, whose goal is 500 points higher (2000, 2500, 3000…); losing retries the same level. The HUD shows the current goal and level (see ADR-0058)
+- **Win:** reach the level's goal (2000 on level 1) before time expires
+- **Lose:** timer hits zero below the level's goal
 
 ### Scoring
 
@@ -36,7 +38,7 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 | Barracuda | -100 |
 | Bottle / Apple / Wheel / Shoe / Fish Bone | -5 |
 
-Each fish shows its value above it while it swims (see ADR-0043).
+Each fish shows its value above it while it swims; labels sit on the visible sprite and never draw on top of each other (see ADR-0043, ADR-0059).
 
 **Combos:** consecutive positive catches raise a score multiplier: catches 4–6 of a streak score x2 and 7+ score x3. Catching trash or a hazard, or letting a fish escape, resets the streak. Penalties are never multiplied (see ADR-0044).
 
@@ -163,7 +165,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 59 test suites (689 tests)
+npm test              # run all 61 test suites (715 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
