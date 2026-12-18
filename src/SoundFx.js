@@ -61,6 +61,7 @@ class SoundFx {
   _tone(freq, at, dur, { type = 'square', gain = 1, slideTo = null } = {}) {
     const c = this._ctx;
     if (!c) return;
+    if (typeof AudioSettings !== 'undefined' && AudioSettings.isMuted()) return;   // ADR-0056
     const t0 = c.currentTime + at;
     const osc = c.createOscillator();
     const env = c.createGain();
