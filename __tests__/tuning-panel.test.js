@@ -4,7 +4,7 @@ const { ScoreSystem, HelmMeter, TelescopePowerUp } = require('../index.js');
 const { TuningPanel, TUNING_FIELDS, TUNING_STORAGE_KEY } = require('../src/TuningPanel');
 const {
   TUNING, TUNING_DEFAULTS, GAME_NEEDED_SCORE, COMBO_CATCHES_PER_LEVEL, COMBO_MAX_MULTIPLIER,
-  HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, HOOK_STRUGGLE_REEL_POWER, TELESCOPE_DURATION_FRAMES, ROUND_DURATION_SECONDS,
+  HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, HOOK_STRUGGLE_REEL_POWER, TELESCOPE_DURATION_FRAMES, ROUND_DURATION_SECONDS, GOAL_STEP_PER_LEVEL,
 } = require('../src/constants');
 
 function memoryStorage(initial = {}) {
@@ -23,6 +23,7 @@ describe('TUNING defaults (ADR-0053)', () => {
   test('mirror the constants exactly', () => {
     expect(TUNING_DEFAULTS).toEqual({
       goalScore: GAME_NEEDED_SCORE,
+      goalStep: GOAL_STEP_PER_LEVEL,
       roundSeconds: ROUND_DURATION_SECONDS,
       comboPerLevel: COMBO_CATCHES_PER_LEVEL,
       comboMax: COMBO_MAX_MULTIPLIER,

@@ -15,7 +15,10 @@ const HUD_FILL_COLOR   = 'white';
 const HUD_MARGIN_RIGHT = 20;
 const HUD_SCORE_Y      = 40;
 const HUD_BEST_Y       = 85;
-const HUD_COMBO_Y      = 130;
+const HUD_GOAL_Y       = 130;   // ADR-0058
+const HUD_COMBO_Y      = 175;
+const HUD_GOAL_COLOR   = '#cfe8ff';
+const HUD_GOAL_DONE_COLOR = '#00ff44';
 const HUD_COMBO_COLOR  = '#ffd700';
 
 const ANIM_COLOR_POSITIVE   = '#00dd55';
@@ -34,6 +37,7 @@ class ScoreSystem {
     const hasStorage = typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function' && typeof localStorage.setItem === 'function';
     this._score = 0;
     this._streak = 0;  // consecutive positive catches (ADR-0044)
+    this._goal = null;  // { goal, level } shown in the HUD (ADR-0058)
     this._highScore = hasStorage ? (parseInt(localStorage.getItem(LS_KEY_HIGH_SCORE)) || 0) : 0;
     this._startingHighScore = this._highScore;   // ADR-0057: "NEW RECORD!" is judged against this
     this._animations = [];
@@ -160,6 +164,10 @@ class ScoreSystem {
 
   getStartingHighScore() { return this._startingHighScore; }
 
+  setGoal(goal, level) {
+    this._goal = Number.isFinite(goal) ? { goal, level: Number.isFinite(level) ? level : 1 } : null;
+  }
+
   getStreak() { return this._streak; }
 
   // Tell listeners (SoundFx) when the multiplier the next catch would get
@@ -205,6 +213,12 @@ class ScoreSystem {
     ctx.fillStyle = HUD_FILL_COLOR;
     ctx.strokeText(`Best: ${this._highScore}`, x, bestY);
     ctx.fillText(`Best: ${this._highScore}`, x, bestY);
+    if (this._goal) {
+      const goalText = `Goal ${this._goal.goal} · Lv ${this._goal.level}`;
+      ctx.fillStyle = this._score >= this._goal.goal ? HUD_GOAL_DONE_COLOR : HUD_GOAL_COLOR;
+      ctx.strokeText(goalText, x, HUD_GOAL_Y * scale);
+      ctx.fillText(goalText, x, HUD_GOAL_Y * scale);
+    }
     const nextMult = this.getNextMultiplier();
     if (nextMult > 1) {
       const comboText = `Combo x${nextMult}`;

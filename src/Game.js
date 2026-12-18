@@ -52,16 +52,13 @@ class Game extends GameObject{
 
     this._inputHandler = options.inputSystem || new InputHandler(this);
     this._inputSystem = this._inputHandler;
-    this._handleTimeUp = () => {
-      if (this._gameResult !== null) return;
-      this._gameResult = this._scoreSystem.getScore() >= TUNING.goalScore ? 'win' : 'lose';
-      if (this._music) this._music.fadeOut();
-    };
+    this._handleTimeUp = () => this._judgeRound();
     if (typeof document !== 'undefined') {
       document.addEventListener(EVENT_TIMER_TIMEUP, this._handleTimeUp);
     }
     this._audioSystem = new AudioSystem();
     this._soundFx = new SoundFx();   // ADR-0054: lives for the whole session, unlocked on "Tap to play" 
+    this._progression = options.progression || new Progression();   // ADR-0058: session-wide
     this._music = new MusicSystem();   // ADR-0056: session-wide, started by "Tap to play" 
 
     this._initRoundState();
@@ -77,6 +74,8 @@ class Game extends GameObject{
     this._enemies = [];
     this._bubbles = [];
     this._scoreSystem = new ScoreSystem();
+    this._roundOutcome = null;
+    if (this._progression) this._scoreSystem.setGoal(this._progression.getGoal(), this._progression.getLevel());
     this._fishValueLabels = new FishValueLabels();
     this._impactFeedback = new ImpactFeedback();
     this._bossAnnouncement = new BossAnnouncement();
@@ -306,6 +305,13 @@ class Game extends GameObject{
     const ctx = this._ctx;
     const summary = this._roundStats.summary(this._scoreSystem.getScore());
     const lines = RoundStats.lines(summary);
+    const next = this._roundOutcome;
+    if (next) {
+      lines.push({
+        text: next.won ? `Next: Level ${next.nextLevel} · Goal ${next.nextGoal}` : `Retry Level ${next.playedLevel} · Goal ${next.nextGoal}`,
+        highlight: next.won,
+      });
+    }
     const px = Math.round(RESULT_SUMMARY_PX * s);
     const gap = px * 1.45;
     let y = titleY + RESULT_TITLE_PX * s * 0.85;
@@ -339,6 +345,14 @@ class Game extends GameObject{
     if (this._audioSystem && this._audioSystem.destroy) this._audioSystem.destroy();
     if (this._soundFx && this._soundFx.destroy) this._soundFx.destroy();
     if (this._music && this._music.destroy) this._music.destroy();
+  }
+
+  // Time up: win if the score reaches the current level's goal (ADR-0058).
+  _judgeRound() {
+    if (this._gameResult !== null) return;
+    this._gameResult = this._scoreSystem.getScore() >= this._progression.getGoal() ? 'win' : 'lose';
+    this._roundOutcome = this._progression.recordResult(this._gameResult);
+    if (this._music) this._music.fadeOut();
   }
 
   setPaused(paused) {
