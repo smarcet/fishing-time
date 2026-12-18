@@ -38,7 +38,7 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 | Barracuda | -100 |
 | Bottle / Apple / Wheel / Shoe / Fish Bone | -5 |
 
-Each fish shows its value above it while it swims (see ADR-0043).
+Each fish shows its value above it while it swims; labels sit on the visible sprite and never draw on top of each other (see ADR-0043, ADR-0059).
 
 **Combos:** consecutive positive catches raise a score multiplier: catches 4–6 of a streak score x2 and 7+ score x3. Catching trash or a hazard, or letting a fish escape, resets the streak. Penalties are never multiplied (see ADR-0044).
 
@@ -165,7 +165,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 61 test suites (707 tests)
+npm test              # run all 61 test suites (715 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
