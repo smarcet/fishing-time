@@ -39,6 +39,7 @@ class AudioSystem {
 
   _play(src) {
     if (typeof Audio === 'undefined') return;
+    if (typeof AudioSettings !== 'undefined' && AudioSettings.isMuted()) return;   // ADR-0056
     const audio = new Audio(src);
     audio.play().catch(() => {});
   }
