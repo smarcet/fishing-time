@@ -3,6 +3,7 @@ const PLAYER_SPRITE_H        = 315.6;
 const PLAYER_SPRITE_W        = 404.75;
 const PLAYER_INIT_X          = 100;
 const PLAYER_INIT_Y          = -10;
+const PLAYER_HULL_FACTOR     = 0.89;  // hull bottom, as a fraction of the boat sprite height (ADR-0063)
 
 // Layer parallax speeds (0.0 = static, named only where non-obvious)
 const LAYER_SPEED_CLOUD      = 0.1;
@@ -182,6 +183,13 @@ class Game extends GameObject{
         this._helmMeter.setOccluder({ x: pos.getX(), y: pos.getY(), w: size.getWidth(), h: size.getHeight() });
       }
       this._helmMeter.update();
+    }
+    // ADR-0063: the clock fades under the boat too.
+    if (this._timerSystem && typeof this._timerSystem.setOccluder === 'function'
+      && this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
+      const pos = this._player.getPosition();
+      const size = this._player.getSize();
+      this._timerSystem.setOccluder({ x: pos.getX(), y: pos.getY(), w: size.getWidth(), h: size.getHeight() });
     }
 
     this._updateBubbles();
@@ -480,6 +488,12 @@ class Game extends GameObject{
     if (this._timerSystem && typeof this._timerSystem.setScale === 'function') {
       this._timerSystem.setScale(hudScale);
     }
+    if (this._reelPowerBar && typeof this._reelPowerBar.setLayout === 'function') {
+      this._reelPowerBar.setLayout({
+        top: this._profile && this._profile.reelBarTop,
+        scale: this._profile && this._profile.reelBarScale,
+      });
+    }
     if (this._scoreSystem && typeof this._scoreSystem.setScale === 'function') {
       this._scoreSystem.setScale(hudScale);
     }
@@ -505,6 +519,12 @@ class Game extends GameObject{
 
   _resolvePlayerYOffset() {
     if (!this._profile) return 0;
+    // ADR-0063: on a tall screen put the hull on the waterline.
+    if (Number.isFinite(this._profile.playerWaterlineFactor) && this._size) {
+      const playerScale = this._profile.playerScale || 1;
+      const hullBottom = PLAYER_INIT_Y + PLAYER_SPRITE_H * playerScale * PLAYER_HULL_FACTOR;
+      return Math.round(this._size.getHeight() * this._profile.playerWaterlineFactor - hullBottom);
+    }
     const baseOffset = this._profile.playerYOffset || 0;
     const shortEdgeBase = this._profile.playerYOffsetShortEdgeBase;
     const shortEdgeSlope = this._profile.playerYOffsetShortEdgeSlope;

@@ -8,6 +8,7 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 - **Mute:** M key or the 🔊 button (bottom-left); remembered between visits (see ADR-0056).
 - **Start:** tap or press Space on the title screen; the sea swims behind it in attract mode (see ADR-0060). Leaving the tab pauses the round (see ADR-0052).
 - **Cast / Reel:** Space bar (keyboard) or the reel button (mobile)
+- **Phone orientation:** play with the phone sideways or upright; upright gives a taller, deeper sea
 - **Round summary:** best catch, catches and trash, max combo, helms and whether you set a new record (see ADR-0057)
 - **Levels:** winning moves you to the next level, whose goal is 500 points higher (2000, 2500, 3000…); losing retries the same level. The HUD shows the current goal and level (see ADR-0058)
 - **Win:** reach the level's goal (2000 on level 1) before time expires
@@ -155,7 +156,7 @@ The game is won by reaching `2000` points before the `120` second timer expires.
 - **Configuration as source of truth:** every per-species value — score, rarity, strength, escape rate, lanes, speed, cooldown, spawn weight, sprite dimensions, DOM element ID, and frame layout — lives in a single `FISH_DEFINITIONS` entry. `EnemyFactory` and `FishSpawner` both read from it; no per-species code lives outside the entry and the class file.
 - **Separation of responsibilities:** `Game` coordinates; `Hook` handles casting and fights; `FishSpawner` handles population; `ScoreSystem` handles scoring; `EnemyWithAnimation` owns capture rendering.
 - **Event-driven decoupling:** input, scoring, audio, reel tension, timer expiration, captures, and escapes communicate through custom events instead of direct object coupling.
-- **Responsive profiles:** desktop and mobile use different gameplay profiles for density, scaling, HUD size, waterline, and active traffic caps.
+- **Responsive profiles:** desktop, mobile and mobile-portrait use different gameplay profiles for density, scaling, HUD size, waterline, and active traffic caps.
 
 ## Development
 
@@ -168,7 +169,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 64 test suites (738 tests)
+npm test              # run all 65 test suites (746 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
@@ -210,7 +211,7 @@ GameObject
 
 All numeric tunables and spawn configuration live in `src/constants.js`. Fish lanes, rarity tiers, and weighted spawn probabilities are declared in `FISH_DEFINITIONS` and `FISH_LANES`.
 
-Mobile and desktop rendering are handled by two gameplay profiles (`GAMEPLAY_PROFILE_DESKTOP` / `GAMEPLAY_PROFILE_MOBILE`) — no ad-hoc branching in game classes.
+Mobile and desktop rendering are handled by three gameplay profiles (`GAMEPLAY_PROFILE_DESKTOP` / `GAMEPLAY_PROFILE_MOBILE` / `GAMEPLAY_PROFILE_MOBILE_PORTRAIT`) — no ad-hoc branching in game classes.
 
 ## Adding a New Species
 
