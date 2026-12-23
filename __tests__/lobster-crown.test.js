@@ -62,8 +62,8 @@ describe('crown.svg (ADR-0067)', () => {
     LobsterCrown.draw(ctx, 0, 0, 640, 50, img);
     const draw = ctx.ops.find(o => o[0] === 'drawImage');
     expect(draw[1]).toBe(img);
-    expect(draw[4]).toBeCloseTo(640 * 0.17);          // width
-    expect(draw[5]).toBeCloseTo(640 * 0.17 * 200 / 240); // keeps the aspect ratio
+    expect(draw[4]).toBeCloseTo(640 * 0.12);          // width
+    expect(draw[5]).toBeCloseTo(640 * 0.12 * 200 / 240); // keeps the aspect ratio
   });
 
   test('falls back to the code-drawn crown without the image', () => {

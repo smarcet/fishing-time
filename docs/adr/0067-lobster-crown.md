@@ -10,7 +10,7 @@ fire. A crown makes the title read at a glance.
 ## Decision
 `LobsterCrown` draws `images/items/crown.svg`, an original vector crown (red
 velvet cap, three gold arches with pearls, orb and cross, five fleur-like
-points, a curved band with ruby, sapphires and emeralds, highlights), at 17%
+points, a curved band with ruby, sapphires and emeralds, highlights), at 12%
 of the lobster's width, with a twinkle on the cross every ~2 s. Until the
 image has loaded it falls back to a simpler code-drawn crown (the first
 version, which looked too flat to ship as the main look). It is pinned to the head per animation
