@@ -95,7 +95,8 @@ class Game extends GameObject{
     this._offscreen = new OffscreenIndicators();   // ADR-0065
     this._roundStats = new RoundStats({ previousBest: this._scoreSystem.getStartingHighScore() });
     this._reelPowerBar = new ReelPowerBar();
-    this._timerSystem = new TimerSystem(this._ctx, this._size, TUNING.roundSeconds);
+    // HUD: sized to the screen, not the sea (ADR-0064) - matters after a restart in portrait.
+    this._timerSystem = new TimerSystem(this._ctx, this._viewSize || this._size, TUNING.roundSeconds);
     this._gameResult = null;
     this._resultElapsed = 0;
   }
@@ -122,6 +123,7 @@ class Game extends GameObject{
     this._paused = false;
     this._initRoundState();
     this._applyProfileScales();
+    this._updateCamera(true);   // new boat starts at the left: no long camera glide
     if (this._music && !this._waitingToStart) this._music.start();
   }
 
