@@ -54,3 +54,22 @@ describe('Lobster crown (ADR-0067)', () => {
     spy.mockRestore();
   });
 });
+
+describe('crown.svg (ADR-0067)', () => {
+  test('uses the crown image when it has loaded', () => {
+    const ctx = recCtx();
+    const img = { naturalWidth: 240, naturalHeight: 200, complete: true };
+    LobsterCrown.draw(ctx, 0, 0, 640, 50, img);
+    const draw = ctx.ops.find(o => o[0] === 'drawImage');
+    expect(draw[1]).toBe(img);
+    expect(draw[4]).toBeCloseTo(640 * 0.17);          // width
+    expect(draw[5]).toBeCloseTo(640 * 0.17 * 200 / 240); // keeps the aspect ratio
+  });
+
+  test('falls back to the code-drawn crown without the image', () => {
+    const ctx = recCtx();
+    LobsterCrown.draw(ctx, 0, 0, 640, 50, null);
+    expect(ctx.ops.some(o => o[0] === 'drawImage')).toBe(false);
+    expect(ctx.ops.filter(o => o[0] === 'fill').length).toBeGreaterThan(5);
+  });
+});
