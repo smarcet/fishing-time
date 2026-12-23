@@ -7,6 +7,48 @@ class Lobster extends PremiumCatchableFish {
     this._sh = this._spriteFrameSize.getHeight();
     this._staggerFrame = ANIM_STAGGER_SLOW;
     this._driftSpeed   = LOBSTER_DRIFT_SPEED;
+    // ADR-0066: King Lobster burns - glow, hot shell, rising embers.
+    this._fire = typeof FireLook !== 'undefined' ? new FireLook() : null;
+  }
+
+  _box() {
+    return { x: this._position.getX(), y: this._position.getY(), w: this._size.getWidth(), h: this._size.getHeight() };
+  }
+
+  _capturedBox() {
+    const tip = this._hook && typeof this._hook.getEndpoint === 'function' ? this._hook.getEndpoint() : null;
+    if (!tip) return this._box();
+    const w = this._size.getWidth(), h = this._size.getHeight();
+    return {
+      x: tip.getX() + (this._captureOffsetX || 0) - w / 2,
+      y: tip.getY() + (this._captureOffsetY || 0) - h / 2,
+      w, h,
+    };
+  }
+
+  update() {
+    super.update();
+    if (this._fire) this._fire.update(this._box());
+  }
+
+  updateCaptured() {
+    super.updateCaptured();
+    if (this._fire) this._fire.update(this._capturedBox());
+  }
+
+  _drawPremiumGlint(dx, dy, w, h) {
+    if (!this._fire) { super._drawPremiumGlint(dx, dy, w, h); return; }
+    this._fire.drawGlow(this._ctx, { x: dx, y: dy, w, h });
+  }
+
+  draw() {
+    super.draw();
+    if (this._fire && this._status !== ENEMY_STATUS_CAPTURED) this._fire.drawEmbers(this._ctx);
+  }
+
+  drawCaptured() {
+    super.drawCaptured();
+    if (this._fire) this._fire.drawEmbers(this._ctx);
   }
 
   static create(game, ctx, spec) {
@@ -22,17 +64,22 @@ class Lobster extends PremiumCatchableFish {
   }
 
   _drawTrafficSprite(dx, dy, w, h, sw, sh, flipX) {
-    this._ctx.translate(dx + w / 2, dy + h / 2);
-    this._ctx.scale(flipX, 1);
-    this._ctx.drawImage(this._image,
-      this._frameX * sw, this._frameY * sh, sw, sh,
-      -w / 2, -h / 2, w, h);
+    const fx = this._frameX * sw, fy = this._frameY * sh;
+    const paint = (c, bw, bh) => {
+      c.translate(bw / 2, bh / 2);
+      c.scale(flipX, 1);
+      c.drawImage(this._image, fx, fy, sw, sh, -bw / 2, -bh / 2, bw, bh);
+    };
+    if (this._fire) { this._fire.drawTinted(this._ctx, { x: dx, y: dy, w, h }, paint); return; }
+    this._ctx.translate(dx, dy);
+    paint(this._ctx, w, h);
   }
 
   _drawCapturedSprite(dx, dy, w, h) {
-    this._ctx.drawImage(this._image,
-      this._dieFrameX * this._sw, this._dieFrameY * this._sh, this._sw, this._sh,
-      dx, dy, w, h);
+    const fx = this._dieFrameX * this._sw, fy = this._dieFrameY * this._sh;
+    const paint = (c, bw, bh) => c.drawImage(this._image, fx, fy, this._sw, this._sh, 0, 0, bw, bh);
+    if (this._fire) { this._fire.drawTinted(this._ctx, { x: dx, y: dy, w, h }, paint); return; }
+    this._ctx.save(); this._ctx.translate(dx, dy); paint(this._ctx, w, h); this._ctx.restore();
   }
 
 }
