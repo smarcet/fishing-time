@@ -92,6 +92,7 @@ class Game extends GameObject{
     this._telescope = new TelescopePowerUp();
     this._net = new NetPowerUp();          // ADR-0062
     this._pickupBubbles = new PickupBubbles();
+    this._offscreen = new OffscreenIndicators();   // ADR-0065
     this._roundStats = new RoundStats({ previousBest: this._scoreSystem.getStartingHighScore() });
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size, TUNING.roundSeconds);
@@ -181,6 +182,7 @@ class Game extends GameObject{
     if (this._telescope) this._telescope.update();
     if (this._net) this._net.update();
     if (this._pickupBubbles) this._pickupBubbles.update();
+    if (this._offscreen) this._offscreen.update();
     if (this._helmMeter) {
       if (this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
         const pos = this._player.getPosition();
@@ -246,6 +248,7 @@ class Game extends GameObject{
     if (this._telescope) this._telescope.drawHud(this._ctx);
     if (this._net) this._net.drawHud(this._ctx);
     this._reelPowerBar.draw(this._ctx);
+    if (this._offscreen) this._offscreen.draw(this._ctx, this._enemies, this._cameraX || 0, vw, vh, this._size.getWidth());
     this._timerSystem.draw();
     if (this._bossAnnouncement && this._gameResult === null) {
       this._bossAnnouncement.drawBanner(this._ctx, vw, vh);
@@ -550,6 +553,7 @@ class Game extends GameObject{
     if (this._net && typeof this._net.setScale === 'function') {
       this._net.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1, hudScale);
     }
+    if (this._offscreen) this._offscreen.setScale(hudScale);
     if (this._telescope && typeof this._telescope.setScale === 'function') {
       this._telescope.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1, hudScale);
     }
