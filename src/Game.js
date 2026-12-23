@@ -66,6 +66,7 @@ class Game extends GameObject{
     this._soundFx = new SoundFx();   // ADR-0054: lives for the whole session, unlocked on "Tap to play" 
     this._progression = options.progression || new Progression();   // ADR-0058: session-wide
     this._depthShading = new DepthShading();   // ADR-0061
+    this._haptics = typeof Haptics !== 'undefined' ? new Haptics() : null;   // ADR-0068
     this._music = new MusicSystem();   // ADR-0056: session-wide, started by "Tap to play" 
 
     this._initRoundState();
@@ -161,6 +162,7 @@ class Game extends GameObject{
       if (this._impactFeedback.consumeHitStop()) return;
     }
     this._timerSystem.update(dt);
+    if (this._haptics) this._haptics.update(dt);
     this._scoreSystem.update();
     if (this._gameResult !== null) { this._resultElapsed += dt; return; }
     this._reelPowerBar.update();
@@ -358,6 +360,7 @@ class Game extends GameObject{
     if (this._audioSystem && this._audioSystem.destroy) this._audioSystem.destroy();
     if (this._soundFx && this._soundFx.destroy) this._soundFx.destroy();
     if (this._music && this._music.destroy) this._music.destroy();
+    if (this._haptics && this._haptics.destroy) this._haptics.destroy();
   }
 
   // Time up: win if the score reaches the current level's goal (ADR-0058).
@@ -366,6 +369,7 @@ class Game extends GameObject{
     this._gameResult = this._scoreSystem.getScore() >= this._progression.getGoal() ? 'win' : 'lose';
     this._roundOutcome = this._progression.recordResult(this._gameResult);
     if (this._music) this._music.fadeOut();
+    if (this._haptics) this._haptics.stop();
   }
 
   // Title-screen demo (ADR-0060): the sea lives behind "Tap to play" -- layers,
@@ -450,6 +454,7 @@ class Game extends GameObject{
   setSuspended(suspended) {
     this._suspended = suspended === true;
     if (this._suspended && this._music) this._music.pause();
+    if (this._suspended && this._haptics) this._haptics.stop();
     if (!this._suspended) {
       this.unlockAudio();
       if (this._music && this._gameResult === null) this._music.resume();
