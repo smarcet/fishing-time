@@ -59,6 +59,7 @@ class Game extends GameObject{
     this._audioSystem = new AudioSystem();
     this._soundFx = new SoundFx();   // ADR-0054: lives for the whole session, unlocked on "Tap to play" 
     this._progression = options.progression || new Progression();   // ADR-0058: session-wide
+    this._depthShading = new DepthShading();   // ADR-0061
     this._music = new MusicSystem();   // ADR-0056: session-wide, started by "Tap to play" 
 
     this._initRoundState();
@@ -201,9 +202,12 @@ class Game extends GameObject{
     this._ctx.save();
     this._applyShakeTransform();
     this._layers.forEach(l => l.draw(this._ctx));
+    const w = this._size.getWidth(), h = this._size.getHeight();
+    if (this._depthShading) this._depthShading.drawBackground(this._ctx, w, h);
 
     this._player.draw();
     this._enemies.forEach(e => e.draw());
+    if (this._depthShading) this._depthShading.drawForeground(this._ctx, w, h);
     if (this._fishValueLabels) this._fishValueLabels.draw(this._ctx, this._enemies);
     this._bubbles.forEach(e => e.draw());
     if (this._telescope && this._player) this._telescope.drawGuide(this._ctx, this._player.getHook(), this._enemies);

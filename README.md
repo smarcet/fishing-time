@@ -44,6 +44,8 @@ Each fish shows its value above it while it swims; labels sit on the visible spr
 
 **Valuable catches** (100+ base points) land with a shower of coins and a golden flash, more for bigger fish (see ADR-0048, ADR-0055). **Big catches** (300+ base points) also briefly freeze the action and shake the screen, and the Lobster hits hardest. The shake is disabled when the OS asks for reduced motion (see ADR-0045).
 
+The deep water gets darker toward the seabed, so deep fish read as silhouettes while their values stay bright (see ADR-0061).
+
 **The King Lobster** is the biggest creature in the sea and gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046).
 
 **Helm meter:** every catch worth 100+ base points lights a slot of the ship's wheel in the top-left corner of the HUD (it fades when the boat sails under it). Filling all 4 adds 15 seconds to the clock. Progress is kept for the whole round (see ADR-0047).
@@ -165,13 +167,13 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 62 test suites (721 tests)
+npm test              # run all 63 test suites (727 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
 ## Balancing
 
-Open the game with `?tune=1` (works on PR previews too) to get a **Tune** panel: change the goal, round length, combo, helm, reel power and telescope values while playing, restart the round, then **Copy as code** to paste the changed constants back into the repo (see ADR-0053).
+Open the game with `?tune=1` (works on PR previews too) to get a **Tune** panel: change the goal, round length, combo, helm, reel power, telescope and depth darkness values while playing, restart the round, then **Copy as code** to paste the changed constants back into the repo (see ADR-0053).
 
 ## Deploy and PR Previews
 

@@ -144,6 +144,8 @@ const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-00
 const ROUND_DURATION_SECONDS = 120;   // TUNE
 // Each level after the first raises the goal by this much (ADR-0058).
 const GOAL_STEP_PER_LEVEL = 500;      // TUNE
+// Depth darkness strength (ADR-0061): 0 = off, 1 = default look.
+const DEPTH_DARKNESS = 1;             // TUNE
 
 const TUNING_DEFAULTS = Object.freeze({
   goalScore:         GAME_NEEDED_SCORE,
@@ -156,6 +158,7 @@ const TUNING_DEFAULTS = Object.freeze({
   helmBonusSeconds:  HELM_BONUS_SECONDS,
   reelPower:         HOOK_STRUGGLE_REEL_POWER,
   telescopeSeconds:  TELESCOPE_DURATION_FRAMES / 60,
+  depthDarkness:     DEPTH_DARKNESS,
 });
 const TUNING = Object.assign({}, TUNING_DEFAULTS);
 
@@ -983,6 +986,6 @@ if (typeof module !== 'undefined' && module.exports) {
     BOSS_ENEMY_TYPES, BOSS_ANNOUNCE_FRAMES, BOSS_ANNOUNCE_FADE_IN, BOSS_ANNOUNCE_FADE_OUT,
     BOSS_ANNOUNCE_DIM_ALPHA, BOSS_ANNOUNCE_TITLE,
     HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, MESSAGE_BOTTLE_PRIZES, TELESCOPE_DURATION_FRAMES,
-    TUNING, TUNING_DEFAULTS, ROUND_DURATION_SECONDS, GOAL_STEP_PER_LEVEL,
+    TUNING, TUNING_DEFAULTS, ROUND_DURATION_SECONDS, GOAL_STEP_PER_LEVEL, DEPTH_DARKNESS,
   };
 }
