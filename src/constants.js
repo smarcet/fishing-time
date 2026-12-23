@@ -963,7 +963,13 @@ const GAMEPLAY_PROFILE_MOBILE_PORTRAIT = Object.freeze({
   reelBarTop: 84,
   reelBarScale: 0.8,
   bubbleDieThresholdFactor: 0.30,  // bubbles pop at the (higher) waterline
-  maxActiveTraffic: 9,           // more depth to fill
+  // ADR-0064: the sea keeps the landscape 16:9 shape; the screen is a window
+  // that follows the boat. A wider sea needs more fish to keep the window busy.
+  worldAspect: 16 / 9,
+  preseedPerLane: 2,
+  spawnIntervalMultiplier: 0.8,
+  maxActiveTraffic: 16,
+  maxActiveLargeFish: 5,
 });
 
 // Player state string constants
