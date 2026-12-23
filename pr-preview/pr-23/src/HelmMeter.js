@@ -55,6 +55,8 @@ class HelmMeter {
   getFilled() { return this._filled; }
   getAlpha() { return this._alpha; }
 
+  setCameraX(x) { this._cameraX = Number.isFinite(x) ? x : 0; }   // ADR-0064
+
   // Effective scale: the HUD scale, but never below the readable minimum.
   _effectiveScale() {
     return Math.max(this._scale, HELM_HUD_MIN_RADIUS / HELM_HUD_RADIUS);
@@ -127,7 +129,8 @@ class HelmMeter {
     // The sprite is drawn 1.25r around the centre (handles stick out past the rim).
     const cx = HELM_HUD_MARGIN_LEFT * s + r * 1.25;
     const cy = HELM_HUD_TOP * s + r * 1.25;
-    this._lastAnchor = { x: cx + r * 1.5, y: cy + r * 0.3 };  // "+15s" popup starts right of the wheel
+    // "+15s" popup starts right of the wheel; stored in sea coordinates (ADR-0064).
+    this._lastAnchor = { x: cx + r * 1.5 + (this._cameraX || 0), y: cy + r * 0.3 };
 
     const spinning = this._spinFrames > 0;
     const t = spinning ? 1 - this._spinFrames / HELM_SPIN_FRAMES : 0;
