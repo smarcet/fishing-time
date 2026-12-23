@@ -952,6 +952,26 @@ const GAMEPLAY_PROFILE_MOBILE = Object.freeze({
   }),
 });
 
+// ADR-0063: phone held upright. Same tuning as landscape mobile, plus the boat
+// rides on the waterline (a fraction of the tall canvas) and the tension bar
+// moves under the top HUD row so it doesn't cover the timer.
+const GAMEPLAY_PROFILE_MOBILE_PORTRAIT = Object.freeze({
+  ...GAMEPLAY_PROFILE_MOBILE,
+  name: 'mobile-portrait',
+  isPortrait: true,
+  playerWaterlineFactor: 0.30,   // hull bottom at 30% of the screen height
+  reelBarTop: 84,
+  reelBarScale: 0.8,
+  bubbleDieThresholdFactor: 0.30,  // bubbles pop at the (higher) waterline
+  // ADR-0064: the sea keeps the landscape 16:9 shape; the screen is a window
+  // that follows the boat. A wider sea needs more fish to keep the window busy.
+  worldAspect: 16 / 9,
+  preseedPerLane: 2,
+  spawnIntervalMultiplier: 0.8,
+  maxActiveTraffic: 16,
+  maxActiveLargeFish: 5,
+});
+
 // Player state string constants
 const PLAYER_STATE_IDLE     = 'IDLE';
 const PLAYER_STATE_MOVING_R = 'MOVING_R';
@@ -1002,7 +1022,7 @@ if (typeof module !== 'undefined' && module.exports) {
     FISH_TRAFFIC_WEIGHT_THRESHOLD, FISH_TRAFFIC_MAX_ACTIVE_ONE,
     FISH_SCHOOL_CHANCE, FISH_SCHOOL_SIZE_MIN, FISH_SCHOOL_SIZE_MAX,
     FISH_SCHOOL_X_SPACING_FACTOR, FISH_SCHOOL_Y_JITTER_FACTOR, FISH_SCHOOL_SPEED_JITTER,
-    MOBILE_SHORT_EDGE_MAX, GAMEPLAY_PROFILE_DESKTOP, GAMEPLAY_PROFILE_MOBILE,
+    MOBILE_SHORT_EDGE_MAX, GAMEPLAY_PROFILE_DESKTOP, GAMEPLAY_PROFILE_MOBILE, GAMEPLAY_PROFILE_MOBILE_PORTRAIT,
     FISH_LANES, FISH_DEFINITIONS, FISH_SCORE_MAP,
     ENEMY_ESCAPE_SPEED_MULTIPLIER, ENEMY_STATUS_CAPTURED,
     PLAYER_STATE_IDLE, PLAYER_STATE_MOVING_R, PLAYER_STATE_MOVING_L,

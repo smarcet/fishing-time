@@ -148,3 +148,26 @@ describe('Player CAST state driven by hook.isCasting()', () => {
     expect(player._state).not.toBe('CAST');
   });
 });
+
+describe('Player stays inside the sea (left-edge bug)', () => {
+  function movingPlayer(key, startX) {
+    const { mockGame, mockCtx } = makeMocks();
+    mockGame.hasKey = k => k === key;
+    mockGame.getSize = () => new Size(390, 844);
+    const p = new Player(mockGame, mockCtx, new Size(315, 404), new Point(startX, 0));
+    p._hook.update = () => {};
+    return p;
+  }
+
+  test('an odd/fractional x no longer sails past the left edge', () => {
+    const p = movingPlayer(KEY_ARROW_LEFT, 7.3);   // e.g. after a resize clamp
+    for (let i = 0; i < 20; i++) p.update(16);
+    expect(p._position.getX()).toBe(0);
+  });
+
+  test('never goes past the right edge either', () => {
+    const p = movingPlayer(KEY_ARROW_RIGHT, 433.3);
+    for (let i = 0; i < 20; i++) p.update(16);
+    expect(p._position.getX()).toBe(844 - 404);
+  });
+});

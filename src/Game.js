@@ -3,6 +3,8 @@ const PLAYER_SPRITE_H        = 315.6;
 const PLAYER_SPRITE_W        = 404.75;
 const PLAYER_INIT_X          = 100;
 const PLAYER_INIT_Y          = -10;
+const CAMERA_FOLLOW_LERP     = 0.12;  // ADR-0064: per-frame easing of the portrait camera
+const PLAYER_HULL_FACTOR     = 0.89;  // hull bottom, as a fraction of the boat sprite height (ADR-0063)
 
 // Layer parallax speeds (0.0 = static, named only where non-obvious)
 const LAYER_SPEED_CLOUD      = 0.1;
@@ -33,6 +35,10 @@ class Game extends GameObject{
     // rotation can never start or resume the round behind the title screen.
     this._waitingToStart = options.waitForStart === true;
     this._suspended = false;        // tab hidden -> "Paused" screen
+    // ADR-0064: the sea (world) can be wider than the screen (view); a camera
+    // follows the boat. Same size and camera 0 everywhere but upright phones.
+    this._viewSize = this._size;
+    this._cameraX = 0;
     const w = this._size.getWidth();
     const h = this._size.getHeight();
     this._layers = [
@@ -60,6 +66,7 @@ class Game extends GameObject{
     this._soundFx = new SoundFx();   // ADR-0054: lives for the whole session, unlocked on "Tap to play" 
     this._progression = options.progression || new Progression();   // ADR-0058: session-wide
     this._depthShading = new DepthShading();   // ADR-0061
+    this._haptics = typeof Haptics !== 'undefined' ? new Haptics() : null;   // ADR-0068
     this._music = new MusicSystem();   // ADR-0056: session-wide, started by "Tap to play" 
 
     this._initRoundState();
@@ -86,9 +93,11 @@ class Game extends GameObject{
     this._telescope = new TelescopePowerUp();
     this._net = new NetPowerUp();          // ADR-0062
     this._pickupBubbles = new PickupBubbles();
+    this._offscreen = new OffscreenIndicators();   // ADR-0065
     this._roundStats = new RoundStats({ previousBest: this._scoreSystem.getStartingHighScore() });
     this._reelPowerBar = new ReelPowerBar();
-    this._timerSystem = new TimerSystem(this._ctx, this._size, TUNING.roundSeconds);
+    // HUD: sized to the screen, not the sea (ADR-0064) - matters after a restart in portrait.
+    this._timerSystem = new TimerSystem(this._ctx, this._viewSize || this._size, TUNING.roundSeconds);
     this._gameResult = null;
     this._resultElapsed = 0;
   }
@@ -115,6 +124,7 @@ class Game extends GameObject{
     this._paused = false;
     this._initRoundState();
     this._applyProfileScales();
+    this._updateCamera(true);   // new boat starts at the left: no long camera glide
     if (this._music && !this._waitingToStart) this._music.start();
   }
 
@@ -152,6 +162,7 @@ class Game extends GameObject{
       if (this._impactFeedback.consumeHitStop()) return;
     }
     this._timerSystem.update(dt);
+    if (this._haptics) this._haptics.update(dt);
     this._scoreSystem.update();
     if (this._gameResult !== null) { this._resultElapsed += dt; return; }
     this._reelPowerBar.update();
@@ -175,18 +186,27 @@ class Game extends GameObject{
     if (this._telescope) this._telescope.update();
     if (this._net) this._net.update();
     if (this._pickupBubbles) this._pickupBubbles.update();
+    if (this._offscreen) this._offscreen.update();
     if (this._helmMeter) {
       if (this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
         const pos = this._player.getPosition();
         const size = this._player.getSize();
-        this._helmMeter.setOccluder({ x: pos.getX(), y: pos.getY(), w: size.getWidth(), h: size.getHeight() });
+        this._helmMeter.setOccluder({ x: pos.getX() - (this._cameraX || 0), y: pos.getY(), w: size.getWidth(), h: size.getHeight() });
       }
       this._helmMeter.update();
+    }
+    // ADR-0063: the clock fades under the boat too.
+    if (this._timerSystem && typeof this._timerSystem.setOccluder === 'function'
+      && this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
+      const pos = this._player.getPosition();
+      const size = this._player.getSize();
+      this._timerSystem.setOccluder({ x: pos.getX() - (this._cameraX || 0), y: pos.getY(), w: size.getWidth(), h: size.getHeight() });
     }
 
     this._updateBubbles();
 
     this._player.update(dt);
+    this._updateCamera();
 
     this._enemies.forEach(e => {
       e.update();
@@ -202,10 +222,13 @@ class Game extends GameObject{
   draw(){
     super.draw();
     this._ctx.filter = 'none';
-    this._ctx.clearRect(0, 0, this._size.getWidth(),  this._size.getHeight());
+    const view = this._viewSize || this._size;
+    const vw = view.getWidth(), vh = view.getHeight();
+    this._ctx.clearRect(0, 0, vw, vh);
     // World layer: shaken on big catches (ADR-0045); HUD below stays steady.
     this._ctx.save();
     this._applyShakeTransform();
+    if (this._cameraX) this._ctx.translate(-Math.round(this._cameraX), 0);   // ADR-0064 (0/undefined: no camera)
     this._layers.forEach(l => l.draw(this._ctx));
     const w = this._size.getWidth(), h = this._size.getHeight();
     if (this._depthShading) this._depthShading.drawBackground(this._ctx, w, h);
@@ -223,14 +246,16 @@ class Game extends GameObject{
       this._bossAnnouncement.drawWorldOverlay(this._ctx, this._size.getWidth(), this._size.getHeight());
     }
     this._ctx.restore();
-    this._scoreSystem.draw(this._ctx, this._size.getWidth());
-    if (this._helmMeter) this._helmMeter.draw(this._ctx, this._size.getWidth());
+    // HUD: screen space (view size).
+    this._scoreSystem.draw(this._ctx, vw);
+    if (this._helmMeter) this._helmMeter.draw(this._ctx, vw);
     if (this._telescope) this._telescope.drawHud(this._ctx);
     if (this._net) this._net.drawHud(this._ctx);
     this._reelPowerBar.draw(this._ctx);
+    if (this._offscreen) this._offscreen.draw(this._ctx, this._enemies, this._cameraX || 0, vw, vh, this._size.getWidth());
     this._timerSystem.draw();
     if (this._bossAnnouncement && this._gameResult === null) {
-      this._bossAnnouncement.drawBanner(this._ctx, this._size.getWidth(), this._size.getHeight());
+      this._bossAnnouncement.drawBanner(this._ctx, vw, vh);
     }
     if (this._gameResult !== null) this._drawGameResult();
   }
@@ -251,8 +276,9 @@ class Game extends GameObject{
     const fx = this._impactFeedback;
     const amp = fx ? fx.getShakeAmplitude() : 0;
     if (amp <= 0) return;
-    const w = this._size.getWidth();
-    const h = this._size.getHeight();
+    const view = this._viewSize || this._size;
+    const w = view.getWidth();
+    const h = view.getHeight();
     const off = fx.getShakeOffset();
     // Overscan just enough that a full-amplitude offset never exposes the edges.
     const zoom = 1 + (2 * amp) / Math.min(w, h);
@@ -263,8 +289,9 @@ class Game extends GameObject{
 
   _drawGameResult() {
     const ctx   = this._ctx;
-    const w     = this._size.getWidth();
-    const h     = this._size.getHeight();
+    const view  = this._viewSize || this._size;
+    const w     = view.getWidth();
+    const h     = view.getHeight();
     const text  = this._gameResult === 'win' ? 'YOU WIN!' : 'GAME OVER';
     const color = this._gameResult === 'win' ? RESULT_WIN_COLOR : RESULT_LOSE_COLOR;
     const pulse = Math.abs(Math.sin(this._resultElapsed / RESULT_PULSE_MS * Math.PI));
@@ -333,6 +360,7 @@ class Game extends GameObject{
     if (this._audioSystem && this._audioSystem.destroy) this._audioSystem.destroy();
     if (this._soundFx && this._soundFx.destroy) this._soundFx.destroy();
     if (this._music && this._music.destroy) this._music.destroy();
+    if (this._haptics && this._haptics.destroy) this._haptics.destroy();
   }
 
   // Time up: win if the score reaches the current level's goal (ADR-0058).
@@ -341,6 +369,7 @@ class Game extends GameObject{
     this._gameResult = this._scoreSystem.getScore() >= this._progression.getGoal() ? 'win' : 'lose';
     this._roundOutcome = this._progression.recordResult(this._gameResult);
     if (this._music) this._music.fadeOut();
+    if (this._haptics) this._haptics.stop();
   }
 
   // Title-screen demo (ADR-0060): the sea lives behind "Tap to play" -- layers,
@@ -425,6 +454,7 @@ class Game extends GameObject{
   setSuspended(suspended) {
     this._suspended = suspended === true;
     if (this._suspended && this._music) this._music.pause();
+    if (this._suspended && this._haptics) this._haptics.stop();
     if (!this._suspended) {
       this.unlockAudio();
       if (this._music && this._gameResult === null) this._music.resume();
@@ -454,11 +484,18 @@ class Game extends GameObject{
   }
 
   resize(size, profile = this._profile, options = {}) {
-    this._size = size;
     this._profile = profile || this._profile;
+    // ADR-0064: an upright phone looks at a 16:9 sea through a narrow window.
+    const aspect = this._profile && this._profile.worldAspect;
+    const worldW = Number.isFinite(aspect)
+      ? Math.max(size.getWidth(), Math.round(size.getHeight() * aspect))
+      : size.getWidth();
+    this._viewSize = size;
+    this._size = worldW === size.getWidth() ? size : new Size(size.getHeight(), worldW);
+    const world = this._size;
     this._layers.forEach(layer => {
-      layer.width = size.getWidth();
-      layer.height = size.getHeight();
+      if (typeof layer.fitTo === 'function') layer.fitTo(world.getWidth(), world.getHeight());
+      else { layer.width = world.getWidth(); layer.height = world.getHeight(); }
     });
     if (this._timerSystem && this._timerSystem.resize) this._timerSystem.resize(size);
     if (this._fishSpawner && this._fishSpawner.setProfile) this._fishSpawner.setProfile(this._profile);
@@ -466,6 +503,28 @@ class Game extends GameObject{
     this._applyProfileScales();
     this._clampPlayerToBounds();
     if (options.resetTraffic) this._resetTrafficForResize();
+    this._updateCamera(true);
+  }
+
+  getViewSize() { return this._viewSize || this._size; }
+  getCameraX() { return this._cameraX; }
+
+  // ADR-0064: keep the boat near the middle of the window, eased, and never
+  // show past the ends of the sea. Popups drawn in screen space follow it.
+  _updateCamera(snap = false) {
+    const view = this._viewSize || this._size;
+    const maxX = Math.max(0, this._size.getWidth() - view.getWidth());
+    let target = 0;
+    if (maxX > 0 && this._player && typeof this._player.getPosition === 'function') {
+      const p = this._player.getPosition();
+      const pw = typeof this._player.getSize === 'function' ? this._player.getSize().getWidth() : 0;
+      target = Math.min(maxX, Math.max(0, p.getX() + pw / 2 - view.getWidth() / 2));
+    }
+    const current = this._cameraX || 0;
+    this._cameraX = snap ? target : current + (target - current) * CAMERA_FOLLOW_LERP;
+    if (Math.abs(target - this._cameraX) < 0.5) this._cameraX = target;
+    if (this._scoreSystem && typeof this._scoreSystem.setCameraX === 'function') this._scoreSystem.setCameraX(this._cameraX);
+    if (this._helmMeter && typeof this._helmMeter.setCameraX === 'function') this._helmMeter.setCameraX(this._cameraX);
   }
 
   _applyProfileScales() {
@@ -479,6 +538,12 @@ class Game extends GameObject{
     }
     if (this._timerSystem && typeof this._timerSystem.setScale === 'function') {
       this._timerSystem.setScale(hudScale);
+    }
+    if (this._reelPowerBar && typeof this._reelPowerBar.setLayout === 'function') {
+      this._reelPowerBar.setLayout({
+        top: this._profile && this._profile.reelBarTop,
+        scale: this._profile && this._profile.reelBarScale,
+      });
     }
     if (this._scoreSystem && typeof this._scoreSystem.setScale === 'function') {
       this._scoreSystem.setScale(hudScale);
@@ -495,6 +560,7 @@ class Game extends GameObject{
     if (this._net && typeof this._net.setScale === 'function') {
       this._net.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1, hudScale);
     }
+    if (this._offscreen) this._offscreen.setScale(hudScale);
     if (this._telescope && typeof this._telescope.setScale === 'function') {
       this._telescope.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1, hudScale);
     }
@@ -505,6 +571,12 @@ class Game extends GameObject{
 
   _resolvePlayerYOffset() {
     if (!this._profile) return 0;
+    // ADR-0063: on a tall screen put the hull on the waterline.
+    if (Number.isFinite(this._profile.playerWaterlineFactor) && this._size) {
+      const playerScale = this._profile.playerScale || 1;
+      const hullBottom = PLAYER_INIT_Y + PLAYER_SPRITE_H * playerScale * PLAYER_HULL_FACTOR;
+      return Math.round(this._size.getHeight() * this._profile.playerWaterlineFactor - hullBottom);
+    }
     const baseOffset = this._profile.playerYOffset || 0;
     const shortEdgeBase = this._profile.playerYOffsetShortEdgeBase;
     const shortEdgeSlope = this._profile.playerYOffsetShortEdgeSlope;
@@ -562,8 +634,10 @@ class Game extends GameObject{
       bubbles: this._bubbles.length,
       playerX: this._player && this._player.getPosition ? this._player.getPosition().getX() : undefined,
       playerY: this._player && this._player.getPosition ? this._player.getPosition().getY() : undefined,
-      canvasWidth: this._size.getWidth(),
-      canvasHeight: this._size.getHeight(),
+      canvasWidth: (this._viewSize || this._size).getWidth(),
+      canvasHeight: (this._viewSize || this._size).getHeight(),
+      worldWidth: this._size.getWidth(),
+      cameraX: this._cameraX,
       maxActiveTraffic: this._profile ? this._profile.maxActiveTraffic : undefined,
       maxActiveLargeFish: this._profile ? this._profile.maxActiveLargeFish : undefined,
       spriteScale: this._profile ? this._profile.spriteScale : undefined,
