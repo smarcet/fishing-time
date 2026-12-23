@@ -20,8 +20,9 @@ looked like any other sprite, and nothing let a single cast land several fish.
   stats all apply). An expanding ring with a mesh and a "NET xN" label shows
   the scoop. Trash and negative fish are never netted.
 - **Pickup bubbles** (`PickupBubbles`): any fish definition with `bubble: true`
-  (Message Bottle, Telescope, Net) is drawn inside a translucent, wobbling
-  bubble until caught.
+  (Message Bottle, Telescope, Net, Clock, Chest With Jewels) is drawn inside a
+  translucent, wobbling bubble until caught. The radius is 0.52 × the sprite
+  diagonal, so wide items like the chest stay snug.
 - The art (`images/items/net.svg`) is original.
 - E2E: `__fishingTimeE2E.forceNetCast()` arms the net and hooks the fish with
   the most neighbours through the same `_hookEnemy` path.

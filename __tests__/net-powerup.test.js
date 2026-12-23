@@ -39,9 +39,9 @@ describe('Net pickup (ADR-0062)', () => {
     expect(new FishValueLabels().labelFor(n)).toBe('NET');
   });
 
-  test('message bottle and telescope float in bubbles too', () => {
+  test('bottle, telescope, clock and chest float in bubbles too', () => {
     const bubbled = FISH_DEFINITIONS.filter(d => d.bubble).map(d => d.className).sort();
-    expect(bubbled).toEqual(['MessageBottle', 'Net', 'Telescope']);
+    expect(bubbled).toEqual(['ChestWithJewels', 'Clock', 'MessageBottle', 'Net', 'Telescope']);
   });
 
   test('catching it does not touch score or combo', () => {

@@ -462,6 +462,7 @@ const FISH_DEFINITIONS = [
     speedMax: DRIFT_SPEED_SLOW,
     spawnWeight: 2,
     spawnFrequency: 1200,
+    bubble: true,   // ADR-0062: time bonus floats in a bubble
     captureRotation: 0,
     captureOffsetX: 0,
     captureOffsetY: 0,
@@ -825,6 +826,7 @@ const FISH_DEFINITIONS = [
     spawnWeight:    1,
     spawnFrequency: 1800,
     maxActive:      FISH_TRAFFIC_MAX_ACTIVE_ONE,
+    bubble:         true,   // ADR-0062: treasure floats in a bubble
     captureRotation: 0,
     captureOffsetX:  0,
     captureOffsetY:  0,
