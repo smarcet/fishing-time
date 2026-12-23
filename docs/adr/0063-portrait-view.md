@@ -21,6 +21,11 @@ and the HUD (tension bar on top of the clock).
   height (`Game._resolvePlayerYOffset`, hull = 0.89 of the boat sprite).
 - `reelBarTop` / `reelBarScale` move the tension bar under the top HUD row and
   shrink it (`ReelPowerBar.setLayout`).
+- Background layers keep the art's 16:9 proportions (`Layer.fitTo`): they
+  fill the canvas height and, when the canvas is narrower than the art, the
+  sides are cropped around the centre instead of squeezing the picture.
+  Canvases wider than the art still stretch to fill, so desktop and landscape
+  phones look the same as before.
 - Bubbles pop at the higher waterline (`bubbleDieThresholdFactor: 0.30`) and
   up to 9 fish swim at once to fill the extra depth.
 - The round clock fades to 35% when the boat sails under it, with the same

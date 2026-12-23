@@ -465,8 +465,8 @@ class Game extends GameObject{
     this._size = size;
     this._profile = profile || this._profile;
     this._layers.forEach(layer => {
-      layer.width = size.getWidth();
-      layer.height = size.getHeight();
+      if (typeof layer.fitTo === 'function') layer.fitTo(size.getWidth(), size.getHeight());
+      else { layer.width = size.getWidth(); layer.height = size.getHeight(); }
     });
     if (this._timerSystem && this._timerSystem.resize) this._timerSystem.resize(size);
     if (this._fishSpawner && this._fishSpawner.setProfile) this._fishSpawner.setProfile(this._profile);
