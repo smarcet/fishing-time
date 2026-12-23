@@ -122,6 +122,11 @@ body > img {
     transition: opacity 0.4s ease;
 }
 
+/* ADR-0060: once loaded, the title / pause screen lets the live sea show through. */
+#loading-screen.is-attract {
+    background: linear-gradient(180deg, rgba(0, 40, 80, 0.35) 0%, rgba(0, 25, 60, 0.55) 60%, rgba(0, 15, 40, 0.75) 100%);
+}
+
 #loading-screen.is-done {
     opacity: 0;
     pointer-events: none;

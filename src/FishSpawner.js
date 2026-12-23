@@ -26,12 +26,17 @@ class FishSpawner {
     this._guaranteeTimers = this._createGuaranteeTimers();
   }
 
-  update(activeEnemies = [], dt = 0) {
+  // options.attract (ADR-0060): title-screen demo. Guaranteed species (the boss)
+  // neither tick nor spawn, so their schedule starts with the real round.
+  update(activeEnemies = [], dt = 0, options = {}) {
+    const attract = options.attract === true;
     const spawned = this._pending.splice(FISH_TRAFFIC_QUEUE_START_INDEX);
     const activeTraffic = activeEnemies.concat(spawned);
     this._tickCooldowns();
-    this._tickGuarantees(dt);
-    this._spawnGuaranteedSpecies(activeEnemies, activeTraffic).forEach(enemy => spawned.push(enemy));
+    if (!attract) {
+      this._tickGuarantees(dt);
+      this._spawnGuaranteedSpecies(activeEnemies, activeTraffic).forEach(enemy => spawned.push(enemy));
+    }
 
     Object.entries(FISH_LANES).forEach(([laneName, laneDef]) => {
       if (activeTraffic.length >= this._profile.maxActiveTraffic) return;

@@ -6,7 +6,7 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 
 - **Move:** Arrow Left / Arrow Right (keyboard) or tap the on-screen left/right zones (mobile)
 - **Mute:** M key or the 🔊 button (bottom-left); remembered between visits (see ADR-0056).
-- **Start:** tap or press Space on the title screen. Leaving the tab pauses the round (see ADR-0052).
+- **Start:** tap or press Space on the title screen; the sea swims behind it in attract mode (see ADR-0060). Leaving the tab pauses the round (see ADR-0052).
 - **Cast / Reel:** Space bar (keyboard) or the reel button (mobile)
 - **Round summary:** best catch, catches and trash, max combo, helms and whether you set a new record (see ADR-0057)
 - **Levels:** winning moves you to the next level, whose goal is 500 points higher (2000, 2500, 3000…); losing retries the same level. The HUD shows the current goal and level (see ADR-0058)
@@ -165,7 +165,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 61 test suites (715 tests)
+npm test              # run all 62 test suites (721 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 

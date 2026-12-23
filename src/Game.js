@@ -136,7 +136,8 @@ class Game extends GameObject{
 
   update(dt = 0){
     super.update();
-    if (this._paused || this._waitingToStart || this._suspended) return;
+    if (this._paused || this._suspended) return;
+    if (this._waitingToStart) { this._attractUpdate(dt); return; }   // ADR-0060
     if (this._clearInputOnNextUpdate) {
       this._clearInputOnNextUpdate = false;
       this._clearPendingInput();
@@ -177,32 +178,7 @@ class Game extends GameObject{
       this._helmMeter.update();
     }
 
-    // add bubbles
-    if(!this._bubbles.length) {
-      const bubbleBatchSize = this._profile.bubbleBatchSize || BUBBLE_BATCH_SIZE;
-      const bubbleSizeScale = this._profile.bubbleSizeScale || 1;
-      for (let j = 0; j < bubbleBatchSize; j++) {
-        let x = Math.random() * (this._size.getWidth() - BUBBLE_SPAWN_X_MIN) + BUBBLE_SPAWN_X_MIN;
-        let h = (Math.random() * (BUBBLE_SIZE_MAX - BUBBLE_SIZE_MIN) + BUBBLE_SIZE_MIN) * bubbleSizeScale;
-        this._bubbles.push(
-          new Bubble
-          (
-            this,
-            this._ctx,
-            new Size(h, h),
-            new Point(x, this._size.getHeight()),
-            document.getElementById('bubble'),
-          )
-        );
-      }
-    }
-
-    this._bubbles.forEach(b => {
-      b.update();
-      if(b.getPosition().getY() <= this._getBubbleDieThresholdY()){
-        b.startDying();
-      }
-    });
+    this._updateBubbles();
 
     this._player.update(dt);
 
@@ -353,6 +329,49 @@ class Game extends GameObject{
     this._gameResult = this._scoreSystem.getScore() >= this._progression.getGoal() ? 'win' : 'lose';
     this._roundOutcome = this._progression.recordResult(this._gameResult);
     if (this._music) this._music.fadeOut();
+  }
+
+  // Title-screen demo (ADR-0060): the sea lives behind "Tap to play" -- layers,
+  // bubbles and fish move and spawn -- but nothing that belongs to the round
+  // does: no timer, score, player, hook, collisions, boss or announcements.
+  _attractUpdate(dt) {
+    this._layers.forEach(l => l.update());
+    this._bubbles = this._bubbles.filter(b => b.isLive());
+    this._enemies = this._enemies.filter(f => !f.isCaptured() && !f.isOffScreen());
+    const spawned = this._fishSpawner.update(this._enemies, dt, { attract: true })
+      .filter(e => !BOSS_ENEMY_TYPES.includes(e._trafficType));
+    if (spawned.length) this._enemies.push(...spawned);
+    this._updateBubbles();
+    this._enemies.forEach(e => e.update());
+  }
+
+  _updateBubbles() {
+    // add bubbles
+    if(!this._bubbles.length) {
+      const bubbleBatchSize = this._profile.bubbleBatchSize || BUBBLE_BATCH_SIZE;
+      const bubbleSizeScale = this._profile.bubbleSizeScale || 1;
+      for (let j = 0; j < bubbleBatchSize; j++) {
+        let x = Math.random() * (this._size.getWidth() - BUBBLE_SPAWN_X_MIN) + BUBBLE_SPAWN_X_MIN;
+        let h = (Math.random() * (BUBBLE_SIZE_MAX - BUBBLE_SIZE_MIN) + BUBBLE_SIZE_MIN) * bubbleSizeScale;
+        this._bubbles.push(
+          new Bubble
+          (
+            this,
+            this._ctx,
+            new Size(h, h),
+            new Point(x, this._size.getHeight()),
+            document.getElementById('bubble'),
+          )
+        );
+      }
+    }
+
+    this._bubbles.forEach(b => {
+      b.update();
+      if(b.getPosition().getY() <= this._getBubbleDieThresholdY()){
+        b.startDying();
+      }
+    });
   }
 
   setPaused(paused) {
