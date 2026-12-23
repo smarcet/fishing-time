@@ -3,7 +3,7 @@
 // Pickups float inside bubbles (ADR-0062), like Treasure Cove's item bubbles, so
 // power-ups read as "not a fish" at a glance. Drawn over the pickup sprite.
 
-const PICKUP_BUBBLE_RADIUS = 0.72;   // of the sprite's larger side
+const PICKUP_BUBBLE_RADIUS = 0.52;   // of the sprite's diagonal (wide items like the chest stay snug)
 const PICKUP_BUBBLE_EDGE   = 'rgba(220,245,255,0.75)';
 
 class PickupBubbles {
@@ -28,7 +28,7 @@ class PickupBubbles {
       const p = typeof e.getPosition === 'function' ? e.getPosition() : e._position;
       const s = typeof e.getSize === 'function' ? e.getSize() : e._size;
       const cx = p.getX() + s.getWidth() / 2, cy = p.getY() + s.getHeight() / 2;
-      const r = Math.max(s.getWidth(), s.getHeight()) * PICKUP_BUBBLE_RADIUS * wobble;
+      const r = Math.hypot(s.getWidth(), s.getHeight()) * PICKUP_BUBBLE_RADIUS * wobble;
       const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
       g.addColorStop(0, 'rgba(255,255,255,0.22)');
       g.addColorStop(0.7, 'rgba(160,220,255,0.08)');
