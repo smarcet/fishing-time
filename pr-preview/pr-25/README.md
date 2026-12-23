@@ -170,7 +170,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 70 test suites (791 tests)
+npm test              # run all 70 test suites (792 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
