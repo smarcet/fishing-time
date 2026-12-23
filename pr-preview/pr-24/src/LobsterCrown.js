@@ -14,8 +14,10 @@ const CROWN_EYE_BY_FRAME = [
   [0.568, 0.315], [0.568, 0.289], [0.571, 0.284], [0.571, 0.299], [0.571, 0.279], [0.571, 0.279]
 ];
 const CROWN_OFFSET_X   = 0.012;   // from the eye, fraction of frame width (toward the head top)
-const CROWN_OFFSET_Y   = -0.075;  // from the eye, fraction of frame height
-const CROWN_WIDTH      = 0.14;    // fraction of the drawn width
+const CROWN_OFFSET_Y   = -0.045;  // from the eye, fraction of frame height
+const CROWN_WIDTH      = 0.14;    // fraction of the drawn width (code-drawn fallback)
+const CROWN_IMG_WIDTH  = 0.17;    // fraction of the drawn width (crown.svg)
+const CROWN_IMG_BASE   = 0.88;    // band bottom, as a fraction of the image height
 const CROWN_TILT       = -0.22;   // rad: leans back toward the tail, a little rakish
 const CROWN_POINTS     = 5;
 const CROWN_GOLD_LIGHT = '#fff1a0';
@@ -34,7 +36,14 @@ class LobsterCrown {
 
   // Draws the crown with its base centred at (x, y) in the current transform,
   // for a creature drawn w px wide. Mirror the transform to face left.
-  static draw(ctx, x, y, w, tick = 0) {
+  static image() {
+    if (typeof document === 'undefined' || !document.getElementById) return null;
+    const img = document.getElementById('crown_sprite');
+    return img && img.complete !== false && (img.naturalWidth || img.width) ? img : null;
+  }
+
+  static draw(ctx, x, y, w, tick = 0, image = LobsterCrown.image()) {
+    if (image && ctx.drawImage) { LobsterCrown._drawImage(ctx, x, y, w, tick, image); return; }
     const cw = w * CROWN_WIDTH;
     const ch = cw * 0.78;
     const band = ch * 0.3;
@@ -106,6 +115,30 @@ class LobsterCrown {
     ctx.restore();
   }
 }
+
+// crown.svg version (ADR-0067): ornate original art, drawn as an image.
+LobsterCrown._drawImage = function (ctx, x, y, w, tick, image) {
+  const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
+  const cw = w * CROWN_IMG_WIDTH;
+  const ch = cw * (ih / iw);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(CROWN_TILT);
+  ctx.drawImage(image, -cw / 2, -ch * CROWN_IMG_BASE, cw, ch);
+  // twinkle on the cross every ~2 s
+  const t = (tick % 120) / 120;
+  if (t < 0.18) {
+    const s = Math.sin((t / 0.18) * Math.PI) * cw * 0.16;
+    ctx.translate(cw * 0.02, -ch * CROWN_IMG_BASE + ch * 0.04);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(0, -s); ctx.lineTo(s * 0.22, 0); ctx.lineTo(0, s); ctx.lineTo(-s * 0.22, 0); ctx.closePath();
+    ctx.moveTo(-s, 0); ctx.lineTo(0, s * 0.22); ctx.lineTo(s, 0); ctx.lineTo(0, -s * 0.22); ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+};
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { LobsterCrown, CROWN_EYE_BY_FRAME };
