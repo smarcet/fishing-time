@@ -84,6 +84,8 @@ class Game extends GameObject{
     this._coinBurst = new CoinBurst();
     this._messageBottleReward = new MessageBottleReward();
     this._telescope = new TelescopePowerUp();
+    this._net = new NetPowerUp();          // ADR-0062
+    this._pickupBubbles = new PickupBubbles();
     this._roundStats = new RoundStats({ previousBest: this._scoreSystem.getStartingHighScore() });
     this._reelPowerBar = new ReelPowerBar();
     this._timerSystem = new TimerSystem(this._ctx, this._size, TUNING.roundSeconds);
@@ -104,6 +106,7 @@ class Game extends GameObject{
     if (this._coinBurst && this._coinBurst.destroy) this._coinBurst.destroy();
     if (this._messageBottleReward && this._messageBottleReward.destroy) this._messageBottleReward.destroy();
     if (this._telescope && this._telescope.destroy) this._telescope.destroy();
+    if (this._net && this._net.destroy) this._net.destroy();
     if (this._roundStats && this._roundStats.destroy) this._roundStats.destroy();
   }
 
@@ -161,7 +164,7 @@ class Game extends GameObject{
         document.dispatchEvent(new CustomEvent(EVENT_ENEMY_EVADED, { detail: { enemyType: f.constructor.name } }));
       }
     });
-    this._enemies = this._enemies.filter(f => !f.isCaptured() && !f.isOffScreen());
+    this._enemies = this._enemies.filter(f => !f.isCaptured() && !f.isOffScreen() && !f._netted);
     const spawnedEnemies = this._fishSpawner.update(this._enemies, dt);
     if (spawnedEnemies.length) {
       this._enemies.push(...spawnedEnemies);
@@ -170,6 +173,8 @@ class Game extends GameObject{
     if (this._bossAnnouncement) this._bossAnnouncement.update();
     if (this._coinBurst) this._coinBurst.update();
     if (this._telescope) this._telescope.update();
+    if (this._net) this._net.update();
+    if (this._pickupBubbles) this._pickupBubbles.update();
     if (this._helmMeter) {
       if (this._player && typeof this._player.getPosition === 'function' && typeof this._player.getSize === 'function') {
         const pos = this._player.getPosition();
@@ -188,7 +193,7 @@ class Game extends GameObject{
       if(this.checkCollision(this._player.getHook(), e) && this._player.getHook().isCasting())
       {
         console.log(`collision detected`, e);
-        this._player.getHook().setCatch(e);
+        this._hookEnemy(e);
       }
     });
 
@@ -208,10 +213,12 @@ class Game extends GameObject{
     this._player.draw();
     this._enemies.forEach(e => e.draw());
     if (this._depthShading) this._depthShading.drawForeground(this._ctx, w, h);
+    if (this._pickupBubbles) this._pickupBubbles.draw(this._ctx, this._enemies);
     if (this._fishValueLabels) this._fishValueLabels.draw(this._ctx, this._enemies);
     this._bubbles.forEach(e => e.draw());
     if (this._telescope && this._player) this._telescope.drawGuide(this._ctx, this._player.getHook(), this._enemies);
     if (this._coinBurst) this._coinBurst.draw(this._ctx);
+    if (this._net) this._net.drawEffect(this._ctx);
     if (this._bossAnnouncement) {
       this._bossAnnouncement.drawWorldOverlay(this._ctx, this._size.getWidth(), this._size.getHeight());
     }
@@ -219,6 +226,7 @@ class Game extends GameObject{
     this._scoreSystem.draw(this._ctx, this._size.getWidth());
     if (this._helmMeter) this._helmMeter.draw(this._ctx, this._size.getWidth());
     if (this._telescope) this._telescope.drawHud(this._ctx);
+    if (this._net) this._net.drawHud(this._ctx);
     this._reelPowerBar.draw(this._ctx);
     this._timerSystem.draw();
     if (this._bossAnnouncement && this._gameResult === null) {
@@ -349,6 +357,17 @@ class Game extends GameObject{
     this._enemies.forEach(e => e.update());
   }
 
+  // The hook caught `e`. An armed net (ADR-0062) also scoops every fish around it.
+  _hookEnemy(e, at = null) {
+    const hook = this._player.getHook();
+    hook.setCatch(e);
+    if (this._net && this._net.isArmed()) {
+      const hp = at || (hook.getPosition ? hook.getPosition() : e.getPosition());
+      return this._net.cast(e, this._enemies, hp.getX(), hp.getY());
+    }
+    return [];
+  }
+
   _updateBubbles() {
     // add bubbles
     if(!this._bubbles.length) {
@@ -473,6 +492,9 @@ class Game extends GameObject{
     if (this._helmMeter && typeof this._helmMeter.setScale === 'function') {
       this._helmMeter.setScale(hudScale);
     }
+    if (this._net && typeof this._net.setScale === 'function') {
+      this._net.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1, hudScale);
+    }
     if (this._telescope && typeof this._telescope.setScale === 'function') {
       this._telescope.setScale(this._profile && this._profile.spriteScale ? this._profile.spriteScale : 1, hudScale);
     }
@@ -554,6 +576,24 @@ class Game extends GameObject{
       hookStatus: this._player && this._player.getHook ? this._player.getHook().getStatus() : undefined,
       captureTrailParticles: this._player && this._player.getHook ? this._player.getHook().getCaptureTrailCount() : undefined,
     };
+  }
+
+  // E2E only (ADR-0062): arm the net and hook the fish with the most scoreable
+  // neighbours, through the same _hookEnemy() path the game loop uses.
+  forceNetCastForE2E() {
+    if (!this._net) return null;
+    this._net.arm();
+    const centre = f => new Point(f.getPosition().getX() + f.getSize().getWidth() / 2, f.getPosition().getY() + f.getSize().getHeight() / 2);
+    let best = null, bestCount = -1;
+    this._enemies.forEach(f => {
+      if (f.isCaptured() || !(FISH_SCORE_MAP[f.constructor.name] > 0) || BOSS_ENEMY_TYPES.includes(f._trafficType)) return;
+      const c = centre(f);
+      const n = this._net.pick(f, this._enemies, c.getX(), c.getY()).length;
+      if (n > bestCount) { best = f; bestCount = n; }
+    });
+    if (!best) return null;
+    const netted = this._hookEnemy(best, centre(best));
+    return { hooked: best.constructor.name, netted: netted.map(f => f.constructor.name) };
   }
 
   forceHookedFishForE2E(enemyType = ENEMY_TYPE_CLOWN_FISH) {

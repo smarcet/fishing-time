@@ -34,6 +34,7 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 | Lobster | +1200 |
 | Message Bottle | ? (random prize: +300 points or +10 s) |
 | Telescope | AIM (10 s aim guide: shows where your cast will go) |
+| Net | NET (your next catch also scoops up every scoring fish near the hook) |
 | Jellyfish | -25 |
 | Barracuda | -100 |
 | Bottle / Apple / Wheel / Shoe / Fish Bone | -5 |
@@ -167,7 +168,7 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 63 test suites (727 tests)
+npm test              # run all 64 test suites (738 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 

@@ -18,6 +18,7 @@ class E2ETestHarness {
     }
     this._window.__fishingTimeE2E = {
       forceHookedFish: (enemyType) => this._game.forceHookedFishForE2E(enemyType),
+      forceNetCast: () => this._game.forceNetCastForE2E(),
       forceGameOver: (result) => this._game.forceGameOverForE2E(result),
       getRuntimeStats: () => this._game.getRuntimeStats(),
       sampleFrames: (durationMs) => this.sampleFrames(durationMs),
