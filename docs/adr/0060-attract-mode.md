@@ -32,3 +32,8 @@ was frozen until the round started.
 In Chromium, on desktop and on mobile (touch emulated): behind the title the fish
 swam and new ones spawned over 5 s, the timer stayed at 120, and no boss was
 announced. After Space or a tap, the timer ran (118 at +2.5 s). No console errors.
+
+## Addendum: bosses in the demo
+Lane traffic excludes bosses *before* creating them in attract mode, so a demo
+lobster can't reset the round's guarantee timer or species cooldown; a boss
+already in the pre-seeded queue stays queued for the real round.

@@ -78,6 +78,32 @@ describe('FishSpawner attract option', () => {
     spawner.update([], 16);
     expect(spawner._guaranteeTimers.lobster).toBeLessThan(before);
   });
+
+  // CodeRabbit on #20: a demo lobster must not reset the round's guarantee.
+  test('lane traffic never creates a boss in attract mode (guarantee + cooldown untouched)', () => {
+    const game = { getSize: () => new Size(720, 1280) };
+    const created = [];
+    const factory = { createEnemy: jest.fn((id) => { created.push(id); return null; }) };
+    const profile = { maxActiveTraffic: 99, guaranteedSpeciesIntervals: { lobster: 3600 }, guaranteedSpeciesInitialOffsets: { lobster: 1800 } };
+    const spawner = new FishSpawner(game, {}, factory, { profile, preseedPerLane: 0, rng: () => 0.999 });
+    spawner._weightedRandom = (cands) => cands.find(c => c.id === 'lobster') || cands[0];
+    const before = spawner._guaranteeTimers.lobster;
+    for (let i = 0; i < 2000; i++) spawner.update([], 16, { attract: true });
+    expect(created).not.toContain('lobster');
+    expect(spawner._guaranteeTimers.lobster).toBe(before);
+    expect(spawner._speciesCooldowns.lobster || 0).toBeLessThanOrEqual(0);
+  });
+
+  test('a pre-seeded boss waits in the queue for the real round', () => {
+    const game = { getSize: () => new Size(720, 1280) };
+    const factory = { createEnemy: jest.fn(() => null) };
+    const profile = { maxActiveTraffic: 0, guaranteedSpeciesIntervals: {}, guaranteedSpeciesInitialOffsets: {} };
+    const spawner = new FishSpawner(game, {}, factory, { profile, preseedPerLane: 0 });
+    const boss = { _trafficType: 'lobster' }, fish = { _trafficType: 'clown_fish' };
+    spawner._pending = [boss, fish];
+    expect(spawner.update([], 16, { attract: true })).toEqual([fish]);
+    expect(spawner.update([], 16)).toEqual([boss]);
+  });
 });
 
 describe('title screen lets the sea show through', () => {
