@@ -70,16 +70,28 @@ class Lobster extends PremiumCatchableFish {
       c.scale(flipX, 1);
       c.drawImage(this._image, fx, fy, sw, sh, -bw / 2, -bh / 2, bw, bh);
     };
-    if (this._fire) { this._fire.drawTinted(this._ctx, { x: dx, y: dy, w, h }, paint); return; }
-    this._ctx.translate(dx, dy);
-    paint(this._ctx, w, h);
+    if (this._fire) this._fire.drawTinted(this._ctx, { x: dx, y: dy, w, h }, paint);
+    else { this._ctx.save(); this._ctx.translate(dx, dy); paint(this._ctx, w, h); this._ctx.restore(); }
+    this._drawCrown(dx, dy, w, h, flipX, this._frameX, this._frameY);
+  }
+
+  // ADR-0067: crown on the head, mirrored with the sprite, untouched by the tint.
+  _drawCrown(dx, dy, w, h, flipX, frameX, frameY) {
+    if (typeof LobsterCrown === 'undefined') return;
+    const a = LobsterCrown.anchor(frameX, frameY, this._maxFrameX || 6);
+    this._ctx.save();
+    this._ctx.translate(dx + w / 2, dy + h / 2);
+    this._ctx.scale(flipX, 1);
+    LobsterCrown.draw(this._ctx, (a.x - 0.5) * w, (a.y - 0.5) * h, w, this._pulseTick || this._captureTick || 0);
+    this._ctx.restore();
   }
 
   _drawCapturedSprite(dx, dy, w, h) {
     const fx = this._dieFrameX * this._sw, fy = this._dieFrameY * this._sh;
     const paint = (c, bw, bh) => c.drawImage(this._image, fx, fy, this._sw, this._sh, 0, 0, bw, bh);
-    if (this._fire) { this._fire.drawTinted(this._ctx, { x: dx, y: dy, w, h }, paint); return; }
-    this._ctx.save(); this._ctx.translate(dx, dy); paint(this._ctx, w, h); this._ctx.restore();
+    if (this._fire) this._fire.drawTinted(this._ctx, { x: dx, y: dy, w, h }, paint);
+    else { this._ctx.save(); this._ctx.translate(dx, dy); paint(this._ctx, w, h); this._ctx.restore(); }
+    this._drawCrown(dx, dy, w, h, 1, this._dieFrameX, this._dieFrameY);
   }
 
 }
