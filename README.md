@@ -4,12 +4,12 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 
 ## Gameplay
 
-- **Move:** Arrow Left / Arrow Right (keyboard) or tap the on-screen left/right zones (mobile)
+- **Move:** Arrow Left / Arrow Right (keyboard) or the on-screen ‹ › buttons (mobile)
 - **Mute:** M key or the 🔊 button (bottom-left); remembered between visits (see ADR-0056).
 - **Start:** tap or press Space on the title screen; the sea swims behind it in attract mode (see ADR-0060). Leaving the tab pauses the round (see ADR-0052).
 - **Cast / Reel:** Space bar (keyboard) or the reel button (mobile)
-- **Vibration:** on Android the phone shakes during the catch fight, harder as the fish is about to escape (off when muted)
-- **Phone orientation:** play with the phone sideways or upright; upright shows a window onto the sea that follows your boat, with edge arrows for bosses and power-ups out of view
+- **Vibration:** on Android the phone shakes during the catch fight, harder as the fish is about to escape; short patterns mark hook, catch, escape and the boss. Off when muted or with reduced motion; iPhones don't support it (see ADR-0068)
+- **Phone orientation:** play with the phone sideways or upright; upright shows a window onto the sea that follows your boat, with edge arrows for bosses and power-ups out of view (see ADR-0063, ADR-0064, ADR-0065)
 - **Round summary:** best catch, catches and trash, max combo, helms and whether you set a new record (see ADR-0057)
 - **Levels:** winning moves you to the next level, whose goal is 500 points higher (2000, 2500, 3000…); losing retries the same level. The HUD shows the current goal and level (see ADR-0058)
 - **Win:** reach the level's goal (2000 on level 1) before time expires
@@ -41,6 +41,8 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 | Barracuda | -100 |
 | Bottle / Apple / Wheel / Shoe / Fish Bone | -5 |
 
+**Power-ups and treasure float in bubbles** (Message Bottle, Telescope, Net, Clock, Chest With Jewels) so they read as prizes at a glance (see ADR-0062).
+
 Each fish shows its value above it while it swims; labels sit on the visible sprite and never draw on top of each other (see ADR-0043, ADR-0059).
 
 **Combos:** consecutive positive catches raise a score multiplier: catches 4–6 of a streak score x2 and 7+ score x3. Catching trash or a hazard, or letting a fish escape, resets the streak. Penalties are never multiplied (see ADR-0044).
@@ -49,9 +51,9 @@ Each fish shows its value above it while it swims; labels sit on the visible spr
 
 The deep water gets darker toward the seabed, so deep fish read as silhouettes while their values stay bright (see ADR-0061).
 
-**The King Lobster** is the biggest creature in the sea and gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046).
+**The King Lobster** is the biggest creature in the sea and gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046). It wears a crown and burns: a flickering glow, a hot shell and rising embers, all drawn in code on our own sprite (see ADR-0066, ADR-0067).
 
-**Helm meter:** every catch worth 100+ base points lights a slot of the ship's wheel in the top-left corner of the HUD (it fades when the boat sails under it). Filling all 4 adds 15 seconds to the clock. Progress is kept for the whole round (see ADR-0047).
+**Helm meter:** every catch worth 100+ base points lights a slot of the ship's wheel in the top-left corner of the HUD (it fades when the boat sails under it, and so does the round clock). Filling all 4 adds 15 seconds to the clock. Progress is kept for the whole round (see ADR-0047).
 
 Fish that get hooked will struggle — tap Space (or reel button) rapidly to fight them in before they escape.
 
@@ -148,7 +150,7 @@ Depth is part of the risk/reward design. Surface and upper lanes contain common 
 
 Scores also come from `FISH_DEFINITIONS` and are mapped by enemy class. Positive catches increase score and can update the high score. Trash and hazards apply negative score. Escaped positive fish apply a partial penalty, and previously hooked fish that later leave the screen can apply a smaller evade penalty.
 
-The game is won by reaching `2000` points before the `120` second timer expires. When time runs out, the final score determines whether the result is `YOU WIN!` or `GAME OVER`.
+A round is won by reaching the current level's goal (`2000` on level 1, +500 per level) before the `120` second timer expires. When time runs out, the final score determines whether the result is `YOU WIN!` or `GAME OVER`.
 
 ### Architectural Principles
 
@@ -191,7 +193,7 @@ src/           One JS class per file, shared as globals in browser
 __tests__/     Jest unit tests (CommonJS via index.js)
 images/
   fishes/      PNG spritesheets — row 0 swim, row 1 captured
-  items/       Inert object spritesheets
+  items/       Trash spritesheets and pickup/crown art (PNG, SVG)
   backgrounds/ Parallax layers (sky, cloud, ocean, seabed)
 sfx/           MP3 sound effects (new mechanics use synthesised Web Audio effects, see ADR-0054)
 docs/
@@ -207,6 +209,7 @@ GameObject
   └── Enemy
         └── EnemyWithAnimation
               ├── CatchableFish   (fish with strength/escape-rate fight spec)
+              │     └── PremiumCatchableFish (glint + sparkles: Crab, Angler Fish, Lobster)
               └── InertObject     (trash — passive, negative score)
 ```
 
@@ -216,4 +219,4 @@ Mobile and desktop rendering are handled by three gameplay profiles (`GAMEPLAY_P
 
 ## Adding a New Species
 
-Every new species requires changes in five places: a `FISH_DEFINITIONS` entry in `src/constants.js` (with all gameplay and render geometry fields), the class file in `src/`, registration in `index.js`, an `<img>` tag in `index.html`, and a Jest test in `__tests__/`. `EnemyFactory` picks it up automatically from the entry. Finish with an ADR in `docs/adr/`.
+Every new species requires changes in five places: a `FISH_DEFINITIONS` entry in `src/constants.js` (with all gameplay and render geometry fields), the class file in `src/`, registration in `index.js`, an `<img>` tag in `index.html`, and a Jest test in `__tests__/`. `EnemyFactory` picks it up automatically from the entry. Set `bubble: true` on the entry for a pickup that should float in a bubble. Finish with an ADR in `docs/adr/`.
