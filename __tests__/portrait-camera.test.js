@@ -76,3 +76,17 @@ describe('Portrait camera window (ADR-0064)', () => {
     s.destroy();
   });
 });
+
+test('restart in portrait keeps the clock on screen (sized to the view, not the sea)', () => {
+  global.document = global.document || { addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
+  const { TimerSystem } = require('../index.js');
+  const g = makeGame(700);
+  g.resize(new Size(844, 390), GAMEPLAY_PROFILE_MOBILE_PORTRAIT);
+  g._ctx = {};
+  // the bit of _initRoundState that builds the clock
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'Game.js'), 'utf8');
+  expect(src).toMatch(/new TimerSystem\(this\._ctx, this\._viewSize \|\| this\._size/);
+  const t = new TimerSystem({}, g._viewSize || g._size, 120);
+  const b = t.getBounds();
+  expect(b.x + b.w).toBeLessThanOrEqual(390);
+});
