@@ -30,7 +30,10 @@ class FishSpawner {
   // neither tick nor spawn, so their schedule starts with the real round.
   update(activeEnemies = [], dt = 0, options = {}) {
     const attract = options.attract === true;
-    const spawned = this._pending.splice(FISH_TRAFFIC_QUEUE_START_INDEX);
+    // Demo: bosses waiting in the pre-seeded queue stay queued for the real round.
+    const queued = this._pending.splice(FISH_TRAFFIC_QUEUE_START_INDEX);
+    const spawned = attract ? queued.filter(e => !this._isBossEnemy(e)) : queued;
+    if (attract) this._pending.push(...queued.filter(e => this._isBossEnemy(e)));
     const activeTraffic = activeEnemies.concat(spawned);
     this._tickCooldowns();
     if (!attract) {
@@ -42,7 +45,9 @@ class FishSpawner {
       if (activeTraffic.length >= this._profile.maxActiveTraffic) return;
       this._laneTimers[laneName] -= FISH_TRAFFIC_TIMER_TICK;
       if (this._laneTimers[laneName] <= FISH_TRAFFIC_COOLDOWN_READY) {
-        const enemy = this._spawnForLane(laneName, laneDef, false, activeTraffic);
+        // attract: bosses are excluded *before* creation, so their guarantee
+        // timer and species cooldown are untouched (CodeRabbit on #20).
+        const enemy = this._spawnForLane(laneName, laneDef, false, activeTraffic, attract);
         if (enemy) {
           spawned.push(enemy);
           activeTraffic.push(enemy);
@@ -154,9 +159,14 @@ class FishSpawner {
     return activeEnemies.some(enemy => enemy._trafficType === type);
   }
 
-  _spawnForLane(laneName, laneDef, seeded, activeEnemies = []) {
+  _isBossEnemy(enemy) {
+    return !!enemy && typeof BOSS_ENEMY_TYPES !== 'undefined' && BOSS_ENEMY_TYPES.includes(enemy._trafficType);
+  }
+
+  _spawnForLane(laneName, laneDef, seeded, activeEnemies = [], excludeBosses = false) {
     const candidates = FISH_DEFINITIONS.filter(def =>
       def.lanes.includes(laneName) &&
+      !(excludeBosses && typeof BOSS_ENEMY_TYPES !== 'undefined' && BOSS_ENEMY_TYPES.includes(def.id)) &&
       (this._speciesCooldowns[def.id] || FISH_TRAFFIC_COOLDOWN_READY) <= FISH_TRAFFIC_COOLDOWN_READY &&
       this._hasActiveCapacity(def, activeEnemies)
     );
