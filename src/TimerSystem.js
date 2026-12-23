@@ -9,6 +9,12 @@ const TS_BG_COLOR   = 'white';
 const TS_ARC_COLOR  = 'red';
 const TS_GOLD       = '#ffd700';
 const TS_FONT       = 'bold 30px monospace';
+// Fade when the boat sails under the clock, like the helm (ADR-0063).
+const TS_FADE_ALPHA       = 0.35;
+const TS_FADE_LERP        = 0.15;
+const TS_FADE_MARGIN      = 12;
+const TS_OCCLUDER_INSET_X = 0.12;  // boat sprite box has ~12% transparent padding per side
+const TS_OCCLUDER_INSET_TOP = 0.25; // ...and empty sky above the fisherman's hat
 const TS_INITIAL_SECONDS = typeof ROUND_DURATION_SECONDS !== 'undefined' ? ROUND_DURATION_SECONDS : 120;
 
 class TimerSystem extends GameObject {
@@ -18,6 +24,8 @@ class TimerSystem extends GameObject {
     this._initialMs = initialSeconds * 1000;
     this._fired     = false;
     this._scale     = 1;
+    this._alpha     = 1;
+    this._occluded  = false;
 
     this._handleTimeBonus = (e) => {
       if (e.detail.enemyType !== FISH_CLASS_CLOCK) return;
@@ -68,8 +76,41 @@ class TimerSystem extends GameObject {
     this._fired = true;
   }
 
+  getAlpha() { return this._alpha; }
+
+  // Screen-space box of the clock: bells on top, seconds text below.
+  getBounds() {
+    const s = this._scale;
+    const r = TS_RADIUS * s;
+    const cx = this._size.getWidth() / 2;
+    const top = TS_CENTER_Y * s - r - TS_BELL_R * s;
+    const bottom = TS_CENTER_Y * s + r + 40 * s;
+    return { x: cx - r, y: top, w: r * 2, h: bottom - top };
+  }
+
+  // Game passes the boat's box every frame (same rule as HelmMeter.setOccluder).
+  setOccluder(box) {
+    if (!box) { this._occluded = false; return; }
+    const inset = box.w * TS_OCCLUDER_INSET_X;
+    const ox = box.x + inset;
+    const ow = box.w - inset * 2;
+    const oy = box.y + box.h * TS_OCCLUDER_INSET_TOP;
+    const oh = box.h * (1 - TS_OCCLUDER_INSET_TOP);
+    const b = this.getBounds();
+    const m = TS_FADE_MARGIN;
+    this._occluded = ox < b.x + b.w + m && ox + ow > b.x - m
+      && oy < b.y + b.h + m && oy + oh > b.y - m;
+  }
+
+  _updateFade() {
+    const target = this._occluded ? TS_FADE_ALPHA : 1;
+    this._alpha += (target - this._alpha) * TS_FADE_LERP;
+    if (Math.abs(target - this._alpha) < 0.005) this._alpha = target;
+  }
+
   update(dt) {
     super.update();
+    this._updateFade();
     if (this._fired) return;
     this._timeMs = Math.max(0, this._timeMs - dt);
     if (this._timeMs === 0 && typeof document !== 'undefined') {
@@ -98,6 +139,7 @@ class TimerSystem extends GameObject {
     const ratio = Math.max(0, this._timeMs / this._initialMs);
 
     ctx.save();
+    if (this._alpha < 1) ctx.globalAlpha = this._alpha;
 
     // Pulsating gold glow when 10 seconds or fewer remain
     if (this._timeMs <= 10000 && this._timeMs > 0) {

@@ -134,6 +134,10 @@ const MESSAGE_BOTTLE_PRIZES = Object.freeze([
 // Telescope aim guide (ADR-0050)
 const TELESCOPE_DURATION_FRAMES = 600; // 10 s at 60 fps - TUNE
 
+// Net power-up (ADR-0062): on the armed cast's hook, every scoreable fish within
+// this radius of the hook (px at spriteScale 1) is caught at once.
+const NET_RADIUS = 170;   // TUNE
+
 const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-0043)
 
 // Live-tunable balance values (ADR-0053). Defaults mirror the constants above;
@@ -144,6 +148,8 @@ const GAME_NEEDED_SCORE = 2000; // points to win a 120s round - TUNE (see ADR-00
 const ROUND_DURATION_SECONDS = 120;   // TUNE
 // Each level after the first raises the goal by this much (ADR-0058).
 const GOAL_STEP_PER_LEVEL = 500;      // TUNE
+// Depth darkness strength (ADR-0061): 0 = off, 1 = default look.
+const DEPTH_DARKNESS = 1;             // TUNE
 
 const TUNING_DEFAULTS = Object.freeze({
   goalScore:         GAME_NEEDED_SCORE,
@@ -156,6 +162,7 @@ const TUNING_DEFAULTS = Object.freeze({
   helmBonusSeconds:  HELM_BONUS_SECONDS,
   reelPower:         HOOK_STRUGGLE_REEL_POWER,
   telescopeSeconds:  TELESCOPE_DURATION_FRAMES / 60,
+  depthDarkness:     DEPTH_DARKNESS,
 });
 const TUNING = Object.assign({}, TUNING_DEFAULTS);
 
@@ -196,6 +203,7 @@ const ENEMY_TYPE_BARRACUDA         = 'barracuda';
 const ENEMY_TYPE_SQUID             = 'squid';
 const ENEMY_TYPE_MESSAGE_BOTTLE    = 'messageBottle';
 const ENEMY_TYPE_TELESCOPE         = 'telescope';
+const ENEMY_TYPE_NET               = 'net';
 
 const FISH_RARITY_COMMON    = 'common';
 const FISH_RARITY_UNCOMMON  = 'uncommon';
@@ -233,6 +241,7 @@ const FISH_CLASS_BARRACUDA        = 'Barracuda';
 const FISH_CLASS_SQUID            = 'Squid';
 const FISH_CLASS_MESSAGE_BOTTLE   = 'MessageBottle';
 const FISH_CLASS_TELESCOPE        = 'Telescope';
+const FISH_CLASS_NET              = 'Net';
 const CLOCK_TIME_BONUS_SECONDS    = 10;
 
 const FISH_TRAFFIC_DIRECTION_RIGHT = 1;
@@ -453,6 +462,7 @@ const FISH_DEFINITIONS = [
     speedMax: DRIFT_SPEED_SLOW,
     spawnWeight: 2,
     spawnFrequency: 1200,
+    bubble: true,   // ADR-0062: time bonus floats in a bubble
     captureRotation: 0,
     captureOffsetX: 0,
     captureOffsetY: 0,
@@ -469,6 +479,7 @@ const FISH_DEFINITIONS = [
     lanes: [FISH_LANE_SURFACE, FISH_LANE_UPPER],
     score: 0,
     mystery: true,
+    bubble: true,   // ADR-0062: pickups float in bubbles
     strength: 0,
     escapeRate: 0,
     speedMin: 0.4,
@@ -492,12 +503,36 @@ const FISH_DEFINITIONS = [
     lanes: [FISH_LANE_SURFACE],
     score: 0,
     label: 'AIM',
+    bubble: true,
     strength: 0,
     escapeRate: 0,
     speedMin: 0.4,
     speedMax: DRIFT_SPEED_SLOW,
     spawnWeight: 1,
     spawnFrequency: 1800,
+    maxActive: FISH_TRAFFIC_MAX_ACTIVE_ONE,
+    captureRotation: 0,
+    captureOffsetX: 0,
+    captureOffsetY: 0,
+  },
+  {
+    // Power-up (ADR-0062): arms the net for the next hook; neutral 0 score.
+    id: ENEMY_TYPE_NET,
+    className: FISH_CLASS_NET,
+    domId: 'net_sprite',
+    displayH: 72,  displayW: 72,
+    maxFrames: 1,
+    rarity: FISH_RARITY_RARE,
+    lanes: [FISH_LANE_UPPER, FISH_LANE_MIDDLE],
+    score: 0,
+    label: 'NET',
+    bubble: true,
+    strength: 0,
+    escapeRate: 0,
+    speedMin: 0.4,
+    speedMax: DRIFT_SPEED_SLOW,
+    spawnWeight: 1,
+    spawnFrequency: 2100,
     maxActive: FISH_TRAFFIC_MAX_ACTIVE_ONE,
     captureRotation: 0,
     captureOffsetX: 0,
@@ -791,6 +826,7 @@ const FISH_DEFINITIONS = [
     spawnWeight:    1,
     spawnFrequency: 1800,
     maxActive:      FISH_TRAFFIC_MAX_ACTIVE_ONE,
+    bubble:         true,   // ADR-0062: treasure floats in a bubble
     captureRotation: 0,
     captureOffsetX:  0,
     captureOffsetY:  0,
@@ -916,6 +952,26 @@ const GAMEPLAY_PROFILE_MOBILE = Object.freeze({
   }),
 });
 
+// ADR-0063: phone held upright. Same tuning as landscape mobile, plus the boat
+// rides on the waterline (a fraction of the tall canvas) and the tension bar
+// moves under the top HUD row so it doesn't cover the timer.
+const GAMEPLAY_PROFILE_MOBILE_PORTRAIT = Object.freeze({
+  ...GAMEPLAY_PROFILE_MOBILE,
+  name: 'mobile-portrait',
+  isPortrait: true,
+  playerWaterlineFactor: 0.30,   // hull bottom at 30% of the screen height
+  reelBarTop: 84,
+  reelBarScale: 0.8,
+  bubbleDieThresholdFactor: 0.30,  // bubbles pop at the (higher) waterline
+  // ADR-0064: the sea keeps the landscape 16:9 shape; the screen is a window
+  // that follows the boat. A wider sea needs more fish to keep the window busy.
+  worldAspect: 16 / 9,
+  preseedPerLane: 2,
+  spawnIntervalMultiplier: 0.8,
+  maxActiveTraffic: 16,
+  maxActiveLargeFish: 5,
+});
+
 // Player state string constants
 const PLAYER_STATE_IDLE     = 'IDLE';
 const PLAYER_STATE_MOVING_R = 'MOVING_R';
@@ -949,14 +1005,14 @@ if (typeof module !== 'undefined' && module.exports) {
     HOOK_STRUGGLE_REEL_POWER, HOOK_STRUGGLE_MAX_ESCAPE, HOOK_REEL_DISTANCE_PER_PRESS, STRUGGLE_DANGER_FACTOR, STRUGGLE_DANGER_SPEED_FACTOR,
     HOOK_STATUS_IDLE, HOOK_STATUS_CAST, HOOK_STATUS_HOOKED, HOOK_STATUS_RETRIEVING_EMPTY, HOOK_STATUS_CAPTURE_LAUNCH,
     CAPTURE_LAUNCH_DURATION_MS, CAPTURE_POOF_COLOR, CAPTURE_LAUNCH_GLOW_COLOR,
-    ENEMY_TYPE_BUTTERFLY_FISH, ENEMY_TYPE_LION_FISH, ENEMY_TYPE_HAMMERHEAD_SHARK, ENEMY_TYPE_SWORDFISH, ENEMY_TYPE_TUNA, ENEMY_TYPE_CLOWN_FISH, ENEMY_TYPE_DISCARDED_BOTTLE, ENEMY_TYPE_OCTOPUS, ENEMY_TYPE_CRAB, ENEMY_TYPE_SHARK, ENEMY_TYPE_RED_APPLE, ENEMY_TYPE_JELLY_FISH, ENEMY_TYPE_WHEEL, ENEMY_TYPE_PUFFER_FISH, ENEMY_TYPE_SHOE, ENEMY_TYPE_FISH_BONE, ENEMY_TYPE_CHEST_WITH_JEWELS, ENEMY_TYPE_CLOCK, ENEMY_TYPE_LOBSTER, ENEMY_TYPE_ANGLER_FLISH, ENEMY_TYPE_BARRACUDA, ENEMY_TYPE_SQUID, ENEMY_TYPE_MESSAGE_BOTTLE, ENEMY_TYPE_TELESCOPE,
+    ENEMY_TYPE_BUTTERFLY_FISH, ENEMY_TYPE_LION_FISH, ENEMY_TYPE_HAMMERHEAD_SHARK, ENEMY_TYPE_SWORDFISH, ENEMY_TYPE_TUNA, ENEMY_TYPE_CLOWN_FISH, ENEMY_TYPE_DISCARDED_BOTTLE, ENEMY_TYPE_OCTOPUS, ENEMY_TYPE_CRAB, ENEMY_TYPE_SHARK, ENEMY_TYPE_RED_APPLE, ENEMY_TYPE_JELLY_FISH, ENEMY_TYPE_WHEEL, ENEMY_TYPE_PUFFER_FISH, ENEMY_TYPE_SHOE, ENEMY_TYPE_FISH_BONE, ENEMY_TYPE_CHEST_WITH_JEWELS, ENEMY_TYPE_CLOCK, ENEMY_TYPE_LOBSTER, ENEMY_TYPE_ANGLER_FLISH, ENEMY_TYPE_BARRACUDA, ENEMY_TYPE_SQUID, ENEMY_TYPE_MESSAGE_BOTTLE, ENEMY_TYPE_TELESCOPE, ENEMY_TYPE_NET,
     FISH_RARITY_COMMON, FISH_RARITY_UNCOMMON, FISH_RARITY_RARE, FISH_RARITY_EPIC, FISH_RARITY_LEGENDARY,
     FISH_LANE_SURFACE, FISH_LANE_UPPER, FISH_LANE_MIDDLE, FISH_LANE_DEEP, FISH_LANE_BOTTOM,
     FISH_CLASS_BUTTERFLY_FISH, FISH_CLASS_LION_FISH, FISH_CLASS_HAMMERHEAD_SHARK,
     FISH_CLASS_SWORDFISH, FISH_CLASS_TUNA, FISH_CLASS_CLOWN_FISH,
     FISH_CLASS_DISCARDED_BOTTLE, FISH_CLASS_OCTOPUS, FISH_CLASS_CRAB,
     FISH_CLASS_SHARK, FISH_CLASS_RED_APPLE, FISH_CLASS_JELLY_FISH,
-    FISH_CLASS_WHEEL, FISH_CLASS_PUFFER_FISH, FISH_CLASS_SHOE, FISH_CLASS_FISH_BONE, FISH_CLASS_CHEST_WITH_JEWELS, FISH_CLASS_CLOCK, FISH_CLASS_LOBSTER, FISH_CLASS_ANGLER_FLISH, FISH_CLASS_BARRACUDA, FISH_CLASS_SQUID, FISH_CLASS_MESSAGE_BOTTLE, FISH_CLASS_TELESCOPE,
+    FISH_CLASS_WHEEL, FISH_CLASS_PUFFER_FISH, FISH_CLASS_SHOE, FISH_CLASS_FISH_BONE, FISH_CLASS_CHEST_WITH_JEWELS, FISH_CLASS_CLOCK, FISH_CLASS_LOBSTER, FISH_CLASS_ANGLER_FLISH, FISH_CLASS_BARRACUDA, FISH_CLASS_SQUID, FISH_CLASS_MESSAGE_BOTTLE, FISH_CLASS_TELESCOPE, FISH_CLASS_NET,
     CLOCK_TIME_BONUS_SECONDS,
     FISH_TRAFFIC_DIRECTION_RIGHT, FISH_TRAFFIC_DIRECTION_LEFT,
     FISH_TRAFFIC_DEFAULT_PRESEED_PER_LANE, FISH_TRAFFIC_SEED_X_MIN_FACTOR,
@@ -966,7 +1022,7 @@ if (typeof module !== 'undefined' && module.exports) {
     FISH_TRAFFIC_WEIGHT_THRESHOLD, FISH_TRAFFIC_MAX_ACTIVE_ONE,
     FISH_SCHOOL_CHANCE, FISH_SCHOOL_SIZE_MIN, FISH_SCHOOL_SIZE_MAX,
     FISH_SCHOOL_X_SPACING_FACTOR, FISH_SCHOOL_Y_JITTER_FACTOR, FISH_SCHOOL_SPEED_JITTER,
-    MOBILE_SHORT_EDGE_MAX, GAMEPLAY_PROFILE_DESKTOP, GAMEPLAY_PROFILE_MOBILE,
+    MOBILE_SHORT_EDGE_MAX, GAMEPLAY_PROFILE_DESKTOP, GAMEPLAY_PROFILE_MOBILE, GAMEPLAY_PROFILE_MOBILE_PORTRAIT,
     FISH_LANES, FISH_DEFINITIONS, FISH_SCORE_MAP,
     ENEMY_ESCAPE_SPEED_MULTIPLIER, ENEMY_STATUS_CAPTURED,
     PLAYER_STATE_IDLE, PLAYER_STATE_MOVING_R, PLAYER_STATE_MOVING_L,
@@ -982,7 +1038,7 @@ if (typeof module !== 'undefined' && module.exports) {
     COMBO_CATCHES_PER_LEVEL, COMBO_MAX_MULTIPLIER, IMPACT_TIERS,
     BOSS_ENEMY_TYPES, BOSS_ANNOUNCE_FRAMES, BOSS_ANNOUNCE_FADE_IN, BOSS_ANNOUNCE_FADE_OUT,
     BOSS_ANNOUNCE_DIM_ALPHA, BOSS_ANNOUNCE_TITLE,
-    HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, MESSAGE_BOTTLE_PRIZES, TELESCOPE_DURATION_FRAMES,
-    TUNING, TUNING_DEFAULTS, ROUND_DURATION_SECONDS, GOAL_STEP_PER_LEVEL,
+    HELM_SLOTS, HELM_MIN_SCORE, HELM_BONUS_SECONDS, MESSAGE_BOTTLE_PRIZES, TELESCOPE_DURATION_FRAMES, NET_RADIUS,
+    TUNING, TUNING_DEFAULTS, ROUND_DURATION_SECONDS, GOAL_STEP_PER_LEVEL, DEPTH_DARKNESS,
   };
 }

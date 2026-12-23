@@ -17,6 +17,7 @@ const TUNING_FIELDS = Object.freeze([
   { key: 'helmMinScore',     label: 'Helm: min base score',    min: 5,   max: 1200,  step: 5,   when: 'restart', code: 'const HELM_MIN_SCORE      = {v};',         file: 'src/constants.js' },
   { key: 'helmBonusSeconds', label: 'Helm: bonus (s)',         min: 1,   max: 60,    step: 1,   when: 'restart', code: 'const HELM_BONUS_SECONDS  = {v};',         file: 'src/constants.js' },
   { key: 'reelPower',        label: 'Reel power per tap',      min: 5,   max: 60,    step: 1,   when: 'live',    code: 'const HOOK_STRUGGLE_REEL_POWER      = {v};', file: 'src/constants.js' },
+  { key: 'depthDarkness',    label: 'Depth darkness (0-1)',    min: 0,   max: 1,     step: 0.1, when: 'live',    code: 'const DEPTH_DARKNESS = {v};',               file: 'src/constants.js' },
   { key: 'telescopeSeconds', label: 'Telescope (s)',           min: 2,   max: 30,    step: 1,   when: 'live',    code: 'const TELESCOPE_DURATION_FRAMES = {v60};',   file: 'src/constants.js' },
 ]);
 

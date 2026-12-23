@@ -76,6 +76,7 @@ class LoadingScreen {
     if (this._title && title) this._title.textContent = title;
     if (this._text) this._text.textContent = text;
     if (this._bar) this._bar.hidden = true;
+    if (this._root && this._root.classList) this._root.classList.add('is-attract');   // ADR-0060
     if (this._button) { this._button.hidden = false; this._button.textContent = button; }
     if (this._hint) this._hint.hidden = false;
     if (!this._root) { if (onGo) onGo(); return; }
