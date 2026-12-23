@@ -16,7 +16,7 @@ describe('PWA manifest and service worker', () => {
     expect(manifest.start_url).toBeDefined();
     expect(manifest.scope).toBeDefined();
     expect(manifest.display).toBe('fullscreen');
-    expect(manifest.orientation).toBe('landscape');
+    expect(manifest.orientation).toBe('any');   // ADR-0063: portrait is playable
     expect(manifest.theme_color).toBeDefined();
     expect(manifest.background_color).toBeDefined();
   });

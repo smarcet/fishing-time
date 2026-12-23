@@ -236,11 +236,16 @@ class ScoreSystem {
       ctx.shadowColor = color;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.strokeText(a.text, a.x, a.y);
-      ctx.fillText(a.text, a.x, a.y);
+      const ax = a.x - (this._cameraX || 0);   // popups live in the sea (ADR-0064)
+      ctx.strokeText(a.text, ax, a.y);
+      ctx.fillText(a.text, ax, a.y);
     }
     ctx.restore();
   }
+
+  // ADR-0064: popups are placed in sea coordinates; the HUD is drawn in screen
+  // space, so it shifts them by the camera.
+  setCameraX(x) { this._cameraX = Number.isFinite(x) ? x : 0; }
 
   destroy() {
     if (typeof document !== 'undefined') {

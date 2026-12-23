@@ -54,7 +54,7 @@ function makeInput() {
 }
 
 describe('MobileSystem orientation and resize lifecycle', () => {
-  test('portrait mobile pauses gameplay, disables input, and shows rotate overlay', () => {
+  test('portrait mobile keeps playing with the portrait profile, no rotate overlay (ADR-0063)', () => {
     const win = makeWindow(390, 844, true);
     const canvas = makeCanvas();
     const overlay = makeOverlay();
@@ -66,12 +66,12 @@ describe('MobileSystem orientation and resize lifecycle', () => {
 
     expect(canvas.width).toBe(390);
     expect(canvas.height).toBe(844);
-    expect(overlay.hidden).toBe(false);
-    expect(game.setPaused).toHaveBeenLastCalledWith(true);
-    expect(input.setEnabled).toHaveBeenLastCalledWith(false);
+    expect(overlay.hidden).toBe(true);
+    expect(game.setPaused).toHaveBeenLastCalledWith(false);
+    expect(input.setEnabled).toHaveBeenLastCalledWith(true);
     expect(game.resize).toHaveBeenCalledWith(
       expect.any(Size),
-      expect.objectContaining({ name: 'mobile' }),
+      expect.objectContaining({ name: 'mobile-portrait', isPortrait: true }),
       expect.objectContaining({ resetTraffic: true })
     );
   });
