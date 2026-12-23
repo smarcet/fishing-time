@@ -65,7 +65,7 @@ class Player extends GameObject {
       this._speedX = 2;
       this._state = PLAYER_STATE_MOVING_R;
     }
-    else if(this._game.hasKey(KEY_ARROW_LEFT) && lBound !== 0) {
+    else if(this._game.hasKey(KEY_ARROW_LEFT) && lBound > 0) {
       this._speedX = -2;
       this._state = PLAYER_STATE_MOVING_L;
     }
@@ -94,7 +94,11 @@ class Player extends GameObject {
     this._bobPhase  += ANIM_BOB_SPEED;
     this._bobOffset  = ANIM_BOB_AMPLITUDE * Math.sin(this._bobPhase);
 
-    this._position = new Point(formerPosition.getX() + this._speedX, formerPosition.getY() + this._speedY);
+    // Clamp to the sea: positions are not always even (a resize clamps to the
+    // right edge), so "stop at exactly 0" used to let the boat sail off the left.
+    const maxX = Math.max(0, this._game.getSize().getWidth() - this._size.getWidth());
+    const nextX = Math.min(maxX, Math.max(0, formerPosition.getX() + this._speedX));
+    this._position = new Point(nextX, formerPosition.getY() + this._speedY);
     if(this.__castAnimationEnded || this._state !== PLAYER_STATE_CAST)
       this._hook.update(dt);
   }

@@ -35,6 +35,12 @@ class ReelPowerBar {
     }
   }
 
+  // ADR-0063: portrait moves the bar under the top HUD row and shrinks it.
+  setLayout({ top, scale } = {}) {
+    this._top = Number.isFinite(top) ? top : null;
+    this._scale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  }
+
   update() {}
 
   draw(ctx) {
@@ -45,6 +51,14 @@ class ReelPowerBar {
     const fillColor = `rgb(${r},${g},0)`;
 
     ctx.save();
+    if (this._top !== null && this._top !== undefined) {
+      ctx.translate(0, this._top - RPB_Y + RPB_BG_PAD);
+    }
+    if (this._scale && this._scale !== 1) {
+      ctx.translate(RPB_X, RPB_Y);
+      ctx.scale(this._scale, this._scale);
+      ctx.translate(-RPB_X, -RPB_Y);
+    }
     ctx.fillStyle = RPB_BG_COLOR;
     ctx.fillRect(RPB_X - RPB_BG_PAD, RPB_Y - RPB_BG_PAD, RPB_WIDTH + RPB_BG_PAD * 2, RPB_BG_HEIGHT);
     ctx.fillStyle = 'white';

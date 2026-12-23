@@ -6,8 +6,10 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 
 - **Move:** Arrow Left / Arrow Right (keyboard) or tap the on-screen left/right zones (mobile)
 - **Mute:** M key or the 🔊 button (bottom-left); remembered between visits (see ADR-0056).
-- **Start:** tap or press Space on the title screen. Leaving the tab pauses the round (see ADR-0052).
+- **Start:** tap or press Space on the title screen; the sea swims behind it in attract mode (see ADR-0060). Leaving the tab pauses the round (see ADR-0052).
 - **Cast / Reel:** Space bar (keyboard) or the reel button (mobile)
+- **Vibration:** on Android the phone shakes during the catch fight, harder as the fish is about to escape (off when muted)
+- **Phone orientation:** play with the phone sideways or upright; upright shows a window onto the sea that follows your boat, with edge arrows for bosses and power-ups out of view
 - **Round summary:** best catch, catches and trash, max combo, helms and whether you set a new record (see ADR-0057)
 - **Levels:** winning moves you to the next level, whose goal is 500 points higher (2000, 2500, 3000…); losing retries the same level. The HUD shows the current goal and level (see ADR-0058)
 - **Win:** reach the level's goal (2000 on level 1) before time expires
@@ -31,9 +33,10 @@ A vanilla-JS browser fishing arcade game. Steer your boat, cast the hook, and re
 | Shark | +500 |
 | Chest With Jewels | +600 |
 | Hammerhead Shark | +700 |
-| Lobster | +1200 |
+| Lobster | +1200 (boss, crowned and on fire) |
 | Message Bottle | ? (random prize: +300 points or +10 s) |
 | Telescope | AIM (10 s aim guide: shows where your cast will go) |
+| Net | NET (your next catch also scoops up every scoring fish near the hook) |
 | Jellyfish | -25 |
 | Barracuda | -100 |
 | Bottle / Apple / Wheel / Shoe / Fish Bone | -5 |
@@ -43,6 +46,8 @@ Each fish shows its value above it while it swims; labels sit on the visible spr
 **Combos:** consecutive positive catches raise a score multiplier: catches 4–6 of a streak score x2 and 7+ score x3. Catching trash or a hazard, or letting a fish escape, resets the streak. Penalties are never multiplied (see ADR-0044).
 
 **Valuable catches** (100+ base points) land with a shower of coins and a golden flash, more for bigger fish (see ADR-0048, ADR-0055). **Big catches** (300+ base points) also briefly freeze the action and shake the screen, and the Lobster hits hardest. The shake is disabled when the OS asks for reduced motion (see ADR-0045).
+
+The deep water gets darker toward the seabed, so deep fish read as silhouettes while their values stay bright (see ADR-0061).
 
 **The King Lobster** is the biggest creature in the sea and gets an entrance: the sea dims around it, a banner announces it and a sting plays (see ADR-0046).
 
@@ -152,7 +157,7 @@ The game is won by reaching `2000` points before the `120` second timer expires.
 - **Configuration as source of truth:** every per-species value — score, rarity, strength, escape rate, lanes, speed, cooldown, spawn weight, sprite dimensions, DOM element ID, and frame layout — lives in a single `FISH_DEFINITIONS` entry. `EnemyFactory` and `FishSpawner` both read from it; no per-species code lives outside the entry and the class file.
 - **Separation of responsibilities:** `Game` coordinates; `Hook` handles casting and fights; `FishSpawner` handles population; `ScoreSystem` handles scoring; `EnemyWithAnimation` owns capture rendering.
 - **Event-driven decoupling:** input, scoring, audio, reel tension, timer expiration, captures, and escapes communicate through custom events instead of direct object coupling.
-- **Responsive profiles:** desktop and mobile use different gameplay profiles for density, scaling, HUD size, waterline, and active traffic caps.
+- **Responsive profiles:** desktop, mobile and mobile-portrait use different gameplay profiles for density, scaling, HUD size, waterline, and active traffic caps.
 
 ## Development
 
@@ -165,13 +170,13 @@ python3 -m http.server 8081   # start dev server
 ```
 
 ```bash
-npm test              # run all 61 test suites (715 tests)
+npm test              # run all 70 test suites (794 tests)
 npx jest __tests__/butterflyfish.test.js   # run one file
 ```
 
 ## Balancing
 
-Open the game with `?tune=1` (works on PR previews too) to get a **Tune** panel: change the goal, round length, combo, helm, reel power and telescope values while playing, restart the round, then **Copy as code** to paste the changed constants back into the repo (see ADR-0053).
+Open the game with `?tune=1` (works on PR previews too) to get a **Tune** panel: change the goal, round length, combo, helm, reel power, telescope and depth darkness values while playing, restart the round, then **Copy as code** to paste the changed constants back into the repo (see ADR-0053).
 
 ## Deploy and PR Previews
 
@@ -207,7 +212,7 @@ GameObject
 
 All numeric tunables and spawn configuration live in `src/constants.js`. Fish lanes, rarity tiers, and weighted spawn probabilities are declared in `FISH_DEFINITIONS` and `FISH_LANES`.
 
-Mobile and desktop rendering are handled by two gameplay profiles (`GAMEPLAY_PROFILE_DESKTOP` / `GAMEPLAY_PROFILE_MOBILE`) — no ad-hoc branching in game classes.
+Mobile and desktop rendering are handled by three gameplay profiles (`GAMEPLAY_PROFILE_DESKTOP` / `GAMEPLAY_PROFILE_MOBILE` / `GAMEPLAY_PROFILE_MOBILE_PORTRAIT`) — no ad-hoc branching in game classes.
 
 ## Adding a New Species
 
