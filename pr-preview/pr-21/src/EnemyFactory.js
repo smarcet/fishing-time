@@ -27,6 +27,7 @@ class EnemyFactory {
       [ENEMY_TYPE_CLOCK]:            Clock,
       [ENEMY_TYPE_MESSAGE_BOTTLE]:   MessageBottle,
       [ENEMY_TYPE_TELESCOPE]:        Telescope,
+      [ENEMY_TYPE_NET]:              Net,
     };
     this.specs = {};
     FISH_DEFINITIONS.forEach(def => {

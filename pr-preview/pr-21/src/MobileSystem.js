@@ -56,14 +56,16 @@ class MobileSystem {
     const isMobile = touchPoints > 0 || coarsePointer;
     const isPortrait = height > width;
     const isLandscape = width >= height;
-    const profile = isMobile ? GAMEPLAY_PROFILE_MOBILE : GAMEPLAY_PROFILE_DESKTOP;
+    // ADR-0063: portrait is playable; it gets its own layout profile.
+    const profile = !isMobile ? GAMEPLAY_PROFILE_DESKTOP
+      : (isPortrait ? GAMEPLAY_PROFILE_MOBILE_PORTRAIT : GAMEPLAY_PROFILE_MOBILE);
     return {
       width,
       height,
       isMobile,
       isPortrait,
       isLandscape,
-      blocked: isMobile && isPortrait,
+      blocked: false,   // ADR-0063: no more "rotate your phone"
       canvasScale: 1,
       profile,
     };

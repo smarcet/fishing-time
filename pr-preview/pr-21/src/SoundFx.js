@@ -118,6 +118,7 @@ class SoundFx {
 
   _capture({ enemyType }) {
     if (enemyType === FISH_CLASS_TELESCOPE) { this.telescope(); return; }
+    if (enemyType === FISH_CLASS_NET) { this.prize(); return; }   // ADR-0062
     const pts = this._scoreMap[enemyType];
     if (pts === undefined || pts < 100) return;
     // Same coin count as CoinBurst (ADR-0048), compressed to a short jingle.

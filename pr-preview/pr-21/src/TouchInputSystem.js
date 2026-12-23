@@ -84,7 +84,8 @@ class TouchInputSystem extends InputSystem {
       typeof screen.orientation.lock !== 'function'
     ) return;
     try {
-      const result = screen.orientation.lock('landscape');
+      // ADR-0063: both orientations are playable; keep whatever the phone is in.
+      const result = screen.orientation.lock('any');
       if (result && typeof result.catch === 'function') result.catch(() => {});
     } catch (_) {}
   }
